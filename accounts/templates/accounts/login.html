@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+ 
+{% block title %}Login{% endblock %}
+ 
+{% block content %}
+
+<div class="row justify-content-center">
+  <div class="col-md-4">
+    <div class="card shadow mt-5">
+      <div class="card-header bg-primary text-white text-center py-3">
+        <h4 class="mb-0">
+          <i class="bi bi-box-arrow-in-right"></i> Login
+        </h4>
+      </div>
+      <div class="card-body p-4">
+        <form method="post" id="loginForm" novalidate>
+          {% csrf_token %}
+          <!-- Email Field -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              Email <span class="text-danger">*</span>
+            </label>
+            {{ form.username }}
+            {% if form.username.errors %}
+              <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <!-- Password Field -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              Password <span class="text-danger">*</span>
+            </label>
+            {{ form.password }}
+              {% if form.password.errors %}
+              <div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-box-arrow-in-right"></i> Login
+          </button>
+        </form>
+      </div>
+
+      <div class="card-footer text-center py-3">
+        Don't have an account?
+        <a href="{% url 'register' %}">Register here</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+ 
+{% block title %}Register — ParkingMS{% endblock %}
+ 
+{% block content %}
+
+<div class="container">
+  <div class="row justify-content-center align-items-center min-vh-100">
+    <div class="col-md-6 col-lg-5">
+
+      <div class="card shadow">
+        <div class="card-header bg-success text-white text-center py-3">
+          <h4 class="mb-0">
+            <i class="bi bi-person-plus"></i> Create Account
+          </h4>
+        </div>
+
+        <div class="card-body p-4">
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+              {% for error in form.non_field_errors %}
+                <div>{{ error }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <form method="post" id="registerForm" novalidate>
+            {% csrf_token %}
+
+            <!-- Full Name Field -->
+            <div class="mb-3">
+              <label class="form-label fw-semibold">
+                Full Name <span class="text-danger">*</span>
+              </label>
+              {{ form.full_name }}
+              {% if form.full_name.errors %}
+                <div class="text-danger small mt-1">{{ form.full_name.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Email Field -->
+            <div class="mb-3">
+              <label class="form-label fw-semibold">
+                Email <span class="text-danger">*</span>
+              </label>
+              {{ form.email }}
+              {% if form.email.errors %}
+                <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+              {% endif %}
+              <div class="text-danger small mt-1 d-none" id="emailError"></div>
+            </div>
+
+            <!-- Role Field -->
+            <div class="mb-3">
+              <label class="form-label fw-semibold">
+                Role <span class="text-danger">*</span>
+              </label>
+              {{ form.role }}
+              {% if form.role.errors %}
+                <div class="text-danger small mt-1">{{ form.role.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Vehicle Type -->
+            <div class="mb-3">
+              <label class="form-label fw-semibold">
+                Vehicle Type <span class="text-danger">*</span>
+              </label>
+              {{ form.vehicle_type }}
+              {% if form.vehicle_type.errors %}
+                <div class="text-danger small mt-1">{{ form.vehicle_type.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+             <!-- License Plate -->
+            <div class="mb-3">
+              <label class="form-label fw-semibold">
+                License Plate <span class="text-danger">*</span>
+              </label>
+              {{ form.license_plate }}
+              {% if form.license_plate.errors %}
+                <div class="text-danger small mt-1">{{ form.license_plate.errors.0 }}</div>
+              {% endif %}
+
+            <!-- Password Field -->
+            <div class="mb-3">
+              <label class="form-label fw-semibold">
+                Password <span class="text-danger">*</span>
+              </label>
+              {{ form.password1 }}
+              {% if form.password1.errors %}
+                <div class="text-danger small mt-1">{{ form.password1.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Confirm Password Field -->
+            <div class="mb-3">
+              <label class="form-label fw-semibold">
+                Confirm Password <span class="text-danger">*</span>
+              </label>
+              {{ form.password2 }}
+              {% if form.password2.errors %}
+                <div class="text-danger small mt-1">{{ form.password2.errors.0 }}</div>
+              {% endif %}
+              <div class="text-danger small mt-1 d-none" id="confirmError"></div>
+            </div>
+
+            <button type="submit" class="btn btn-success w-100">
+              <i class="bi bi-person-check"></i> Register
+            </button>
+          </form>
+        </div>
+
+        <div class="card-footer text-center py-3">
+          Already have an account?
+          <a href="{% url 'login' %}">Login here</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  $(document).ready(function () {
+    $('#id_role').select2({
+          theme: 'bootstrap-5',
+          width: '100%',
+          placeholder: 'Select role',
+          allowClear: true
+      });
+    $('#id_vehicle_type').select2({
+        theme: 'bootstrap-5',
+        width: '100%',
+        placeholder: 'Select vehicle type',
+        allowClear: true
+    });
+  });
+</script>
+{% endblock %}

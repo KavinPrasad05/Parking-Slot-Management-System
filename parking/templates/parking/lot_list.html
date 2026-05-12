@@ -5,6 +5,18 @@
 
 {% block content %}
 
+<nav class="navbar navbar-dark bg-primary px-4 mb-4">
+  <span class="navbar-brand fw-bold">
+    <i class="bi bi-building"></i> Parking Management
+  </span>
+  <form method="post" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger btn-sm">
+      <i class="bi bi-box-arrow-right"></i> Logout
+    </button>
+  </form>
+</nav>
+<div class="container-fluid px-4">
 <div class="d-flex justify-content-between align-items-center mb-4">
   <h4 class="fw-bold mb-0">
     <i class="bi bi-building text-primary"></i> Parking Lots
@@ -22,6 +34,7 @@
     <table id="lot_datatable" class="table table-bordered table-hover w-100">
       <thead>
         <tr>
+          <th>ID</th>
           <th>Name</th>
           <th>Address</th>
           <th>Capacity</th>
@@ -31,6 +44,7 @@
       </thead>
     </table>
   </div>
+</div>
 </div>
 
 <!-- CREATE / EDIT MODAL -->

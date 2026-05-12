@@ -1,5 +1,5 @@
 from django.db import models
-from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, BaseUserManager
+from django.contrib.auth.models import AbstractUser, PermissionsMixin, BaseUserManager
 
 class CustomUserManager(BaseUserManager):
 
@@ -20,41 +20,29 @@ class CustomUserManager(BaseUserManager):
 
         return self.create_user(email, full_name, password, **extra_fields)
 
-class CustomUser(AbstractBaseUser, PermissionsMixin):
-    ROLE_CHOICES = ( 
-        ("ADMIN", "Admin"), 
-        ("MANAGER", "Parking Manager"), 
-        ("DRIVER", "Driver"),
-    )
-    VEHICLE_CHOICES = ( 
-        ("SEDAN", "Sedan"), 
-        ("SUV", "SUV"), 
-        ("HATCHBACK", "Hatchback"), 
-        ("BIKE", "Bike"),
-        ("TRUCK", "Truck"), 
-    )
+class CustomUser(AbstractUser):
+    username = None
+    full_name = models.CharField(max_length=150)
     email = models.EmailField(unique=True)
-    full_name = models.CharField(max_length=50)
-    role = models.CharField(max_length=50, choices=ROLE_CHOICES)
+    VEHICLE_CHOICES = (
+        ("SEDAN", "Sedan"),
+        ("SUV", "SUV"),
+        ("HATCHBACK", "Hatchback"),
+        ("BIKE", "Bike"),
+        ("TRUCK", "Truck"),
+    )
+    vehicle_type = models.CharField(
+        max_length=20,
+        choices=VEHICLE_CHOICES,
+        null=True,
+        blank=True
+    )
     license_plate = models.CharField(max_length=50, blank=True, null=True)
-    vehicle_type = models.CharField(max_length=20, choices=VEHICLE_CHOICES, blank=True, null=True)
+
+    USERNAME_FIELD = "email"
+    REQUIRED_FIELDS = []
 
     objects = CustomUserManager()
-    USERNAME_FIELD = "email" 
-    REQUIRED_FIELDS = ["full_name"]
 
-    is_active = models.BooleanField(default=True)
-    is_staff  = models.BooleanField(default=False)
-
-    def __str__(self): 
-        return self.email 
-    
-    @property 
-    def is_admin(self): 
-        return self.role == "ADMIN" 
-    @property 
-    def is_manager(self): 
-        return self.role == "MANAGER" 
-    @property 
-    def is_driver(self): 
-        return self.role == "DRIVER"
+    def __str__(self):
+        return self.email

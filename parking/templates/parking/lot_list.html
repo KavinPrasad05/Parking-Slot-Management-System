@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Parking Lots{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0">
+    <i class="bi bi-building text-primary"></i> Parking Lots
+  </h4>
+  {% if perms.parking.add_parkinglot %}
+  <button class="btn btn-success" id="addLotBtn">
+    <i class="bi bi-plus-circle"></i> Add Lot
+  </button>
+  {% endif %}
+</div>
+
+<!-- TABLE -->
+<div class="card shadow">
+  <div class="card-body">
+    <table id="lot_datatable" class="table table-bordered table-hover w-100">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Address</th>
+          <th>Capacity</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+    </table>
+  </div>
+</div>
+
+<!-- CREATE / EDIT MODAL -->
+<div class="modal fade" id="lotModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="modalTitle">Parking Lot</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <form id="lotForm">
+          {% csrf_token %}
+          <input type="hidden" id="lotId">
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Name <span class="text-danger">*</span></label>
+            {{ form.name }}
+            <div class="invalid-feedback" id="error-name"></div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Address <span class="text-danger">*</span></label>
+            {{ form.address }}
+            <div class="invalid-feedback" id="error-address"></div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Capacity <span class="text-danger">*</span></label>
+            {{ form.capacity }}
+            <div class="invalid-feedback" id="error-capacity"></div>
+          </div>
+
+          <div class="form-check">
+            {{ form.is_active }}
+            <label class="form-check-label">Active</label>
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-success" id="saveLotBtn">
+          <i class="bi bi-save"></i> Save
+        </button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<link rel="stylesheet" href="{% static 'ajax_datatable/css/style.css' %}">
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
+<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
+<script src="{% static 'ajax_datatable/js/utils.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+$.ajaxSetup({
+  headers: { "X-CSRFToken": "{{ csrf_token }}" }   
+});
+
+const URLS = {
+  datatable : "{% url 'lot_datatable' %}",
+  create    : "{% url 'lot_create' %}",
+  get       : "{% url 'lot_get' 0 %}",      
+  update    : "{% url 'lot_update' 0 %}",
+  delete    : "{% url 'lot_delete' 0 %}",
+};
+
+function makeUrl(template, id) {
+  return template.replace("/0/", "/" + id + "/");
+}
+
+$(document).ready(function () {
+
+  AjaxDatatableViewUtils.initialize_table(
+    $("#lot_datatable"),
+    URLS.datatable,
+    {
+      processing: true,
+      serverSide: true,
+      scrollX: true,
+    }
+  );
+
+  function clearErrors() {
+    $(".is-invalid").removeClass("is-invalid");
+    $(".invalid-feedback").text("");
+  }
+
+  function showErrors(errors) {
+    for (let field in errors) {
+      $("#id_" + field).addClass("is-invalid");
+      $("#error-" + field).text(errors[field][0]);
+    }
+  }
+
+  $("#addLotBtn").on("click", function () {
+    $("#modalTitle").text("Add Parking Lot");
+    $("#lotForm")[0].reset();
+    $("#lotId").val("");
+    clearErrors();
+    $("#lotModal").modal("show");
+  });
+
+  $(document).on("click", ".btn-edit", function () {
+    clearErrors();
+    const id = $(this).data("id");
+
+    $.get(makeUrl(URLS.get, id), function (data) {
+      $("#modalTitle").text("Edit Parking Lot");
+      $("#lotId").val(data.id);
+      $("#id_name").val(data.name);
+      $("#id_address").val(data.address);
+      $("#id_capacity").val(data.capacity);
+      $("#id_is_active").prop("checked", data.is_active);
+      $("#lotModal").modal("show");
+    });
+  });
+
+  $("#saveLotBtn").on("click", function () {
+    clearErrors();
+    const id  = $("#lotId").val();
+    const url = id ? makeUrl(URLS.update, id) : URLS.create;
+
+    $.ajax({
+      url : url,
+      type: "POST",
+      data: $("#lotForm").serialize(),
+
+      success: function (res) {
+        if (res.success) {
+          $("#lotModal").modal("hide");
+          Swal.fire({
+            icon : "success",
+            title: id ? "Updated!" : "Created!",
+            text : res.message,
+            timer: 1500,
+            showConfirmButton: false,
+          });
+          $("#lot_datatable").DataTable().ajax.reload(null, false);
+        } else {
+          showErrors(res.errors);
+        }
+      },
+
+      error: function (xhr) {
+        const res = xhr.responseJSON || {};
+        if (res.errors) showErrors(res.errors);
+      }
+    });
+  });
+
+  $(document).on("click", ".btn-delete", function () {
+    const id   = $(this).data("id");
+    const name = $(this).data("name");
+
+    Swal.fire({
+      title             : "Delete Lot?",
+      text              : `Are you sure you want to delete "${name}"?`,
+      icon              : "warning",
+      showCancelButton  : true,
+      confirmButtonColor: "#dc3545",
+      confirmButtonText : "Yes, Delete",
+    }).then((result) => {
+      if (!result.isConfirmed) return;
+
+      $.ajax({
+        url : makeUrl(URLS.delete, id),
+        type: "POST",
+
+        success: function (res) {
+          Swal.fire({
+            icon : "success",
+            title: "Deleted!",
+            text : res.message,
+            timer: 1500,
+            showConfirmButton: false,
+          });
+          $("#lot_datatable").DataTable().ajax.reload(null, false);
+        }
+      });
+    });
+  });
+
+});
+</script>
+{% endblock %}

@@ -2,8 +2,8 @@ from django.shortcuts import render
 from django.contrib.auth.views import LoginView as BaseLoginView, LogoutView as BaseLogoutView
 from django.views.generic import CreateView, TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib import messages
 from django.urls import reverse_lazy
+from django.shortcuts import redirect
 
 from .forms import RegisterForm, LoginForm
 
@@ -13,29 +13,18 @@ class RegisterView(CreateView):
     form_class = RegisterForm
     success_url = reverse_lazy("login")
 
-    def form_valid(self, form):
-        form.save()
-        messages.success(
-            self.request,
-            "Registration successful"
-        )
-        return super().form_valid(form)
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            return redirect('lot_list')
+        return super().dispatch(request, *args, **kwargs)
     
 class LoginView(BaseLoginView):
 
     template_name = "accounts/login.html"
     authentication_form = LoginForm
-    redirect_authenticated_user = True
-
-    def form_valid(self, form):
-        messages.success(
-            self.request,
-            "Login successful"
-        )
-        return super().form_valid(form)
-
+    
     def get_success_url(self):
-        return reverse_lazy("dashboard")
+        return reverse_lazy("lot_list")
 
 class DashboardView(LoginRequiredMixin,TemplateView):
 

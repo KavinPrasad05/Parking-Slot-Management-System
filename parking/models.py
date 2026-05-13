@@ -65,8 +65,8 @@ class ParkingSlot(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together     = ("lot", "slot_number")
-        ordering            = ["lot", "slot_number"]
+        unique_together = ("lot", "slot_number")
+        ordering = ["lot", "slot_number"]
 
     def __str__(self):
         return f"{self.lot.name} — {self.slot_number} ({self.get_slot_type_display()})"

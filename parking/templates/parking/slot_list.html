@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Parking Slots{% endblock %}
+
+{% block content %}
+<nav class="navbar navbar-dark bg-primary px-4 mb-4">
+  <span class="navbar-brand fw-bold">
+    <i class="bi bi-building"></i> Parking Management
+  </span>
+  <form method="post" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger btn-sm">
+      <i class="bi bi-box-arrow-right"></i> Logout
+    </button>
+  </form>
+</nav>
+
+<div class="container-fluid px-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold mb-0">
+      <i class="bi bi-building text-primary"></i> Parking Slots
+    </h4>
+    {% if perms.parking.add_parkingslot %}
+    <button class="btn btn-success" id="addSlotBtn">
+      <i class="bi bi-plus-circle"></i> Add Slot
+    </button>
+    {% endif %}
+  </div>
+
+  <div class="card shadow">
+  <div class="card-body">
+    <table id="slot_datatable" class="table table-bordered table-hover w-100">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Slot No</th>
+          <th>Lot</th>
+          <th>Type</th>
+          <th>Floor</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+    </table>
+  </div>
+</div>
+</div>
+<!-- CREATE / EDIT MODAL -->
+<div class="modal fade" id="slotModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="modalTitle">Slot</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <form id="slotForm">
+          {% csrf_token %}
+          <input type="hidden" id="slotId">
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Slot No. <span class="text-danger">*</span></label>
+            {{ form.slot_number }}
+            <div class="invalid-feedback" id="error-slot_number"></div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Lot <span class="text-danger">*</span></label>
+            {{ form.lot }}
+            <div class="invalid-feedback" id="error-lot"></div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Type <span class="text-danger">*</span></label>
+            {{ form.slot_type }}
+            <div class="invalid-feedback" id="error-slot_type"></div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Floor <span class="text-danger">*</span></label>
+            {{ form.floor }}
+            <div class="invalid-feedback" id="error-floor"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Status <span class="text-danger">*</span></label>
+            {{ form.status }}
+            <div class="invalid-feedback" id="error-status"></div>
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-success" id="saveLotBtn">
+          <i class="bi bi-save"></i> Save
+        </button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+$.ajaxSetup({
+  headers: { "X-CSRFToken": "{{ csrf_token }}" }   
+});
+
+const URLS = {
+  datatable : "{% url 'slot_datatable' %}",
+  create    : "{% url 'slot_create' %}",
+  get       : "{% url 'slot_detail' 0 %}",
+  update    : "{% url 'slot_update' 0 %}",
+  delete    : "{% url 'slot_delete' 0 %}",
+};
+
+function makeUrl(template, id) {
+  return template.replace("/0/", "/" + id + "/");
+}
+$("#id_lot").select2({
+    theme: "bootstrap-5",
+    width: "100%",
+    dropdownParent: $("#slotModal"),
+    allowClear: true,
+    placeholder: "Select a lot",
+});
+
+$("#id_slot_type").select2({
+    theme: "bootstrap-5",
+    width: "100%",
+    dropdownParent: $("#slotModal"),
+    allowClear: true,
+    placeholder: "Select type",
+});
+
+$("#id_status").select2({
+    theme: "bootstrap-5",
+    width: "100%",
+    dropdownParent: $("#slotModal"),
+    allowClear: true,
+    placeholder: "Select status",
+});
+
+$(document).ready(function () {
+
+  AjaxDatatableViewUtils.initialize_table(
+    $("#slot_datatable"),
+    URLS.datatable,
+    {
+      processing: true,
+      serverSide: true,
+      scrollX: true,
+    }
+  );
+  function clearErrors() {
+    $(".is-invalid").removeClass("is-invalid");
+    $(".invalid-feedback").text("");
+  }
+
+  function showErrors(errors) {
+    for (let field in errors) {
+      $("#id_" + field).addClass("is-invalid");
+      $("#error-" + field).text(errors[field][0]);
+    }
+  }
+  $("#addSlotBtn").on("click", function () {
+    $("#modalTitle").text("Add Slot");
+    $("#slotForm")[0].reset();
+    $("#slotId").val("");
+    $("#id_lot, #id_slot_type, #id_status").val(null).trigger("change");
+    clearErrors();
+    $("#slotModal").modal("show");
+  });
+  $(document).on("click", ".btn-edit", function () {
+    clearErrors();
+    const id = $(this).data("id");
+    $.get(makeUrl(URLS.get, id), function (data) {
+      $("#modalTitle").text("Edit Slot");
+      $("#slotId").val(data.id);
+      $("#id_slot_number").val(data.slot_number);
+      $("#id_lot").val(data.lot);
+      $("#id_slot_type").val(data.slot_type);
+      $("#id_floor").val(data.floor);
+      $("#id_status").val(data.status);
+      $("#slotModal").modal("show");
+    });
+  });
+  $("#saveLotBtn").on("click", function () {
+    clearErrors();
+    const id  = $("#slotId").val();
+    const url = id ? makeUrl(URLS.update, id) : URLS.create;
+
+    $.ajax({
+      url : url,
+      type: "POST",
+      data: $("#slotForm").serialize(),
+      
+      success: function (res) {
+        if (res.success) {
+          $("#slotModal").modal("hide");
+          Swal.fire({
+            icon : "success",
+            title: id ? "Updated!" : "Created!",
+            text : res.message,
+            timer: 1500,
+            showConfirmButton: false,
+          });
+          $("#slot_datatable").DataTable().ajax.reload(null, false);
+        } else {
+          showErrors(res.errors);
+        }
+      },
+      error: function (xhr) {
+        const res = xhr.responseJSON || {};
+        if (res.errors) showErrors(res.errors);
+      }
+    });
+  });
+  $(document).on("click", ".btn-delete", function () {
+    const id   = $(this).data("id");
+
+    Swal.fire({
+      title : "Delete Slot?",
+      text : `Are you sure you want to delete?`,
+      icon : "warning",
+      showCancelButton : true,
+      confirmButtonColor: "#dc3545",
+      confirmButtonText : "Yes, Delete",
+    }).then((result) => {
+      if (!result.isConfirmed) return;
+
+      $.ajax({
+        url : makeUrl(URLS.delete, id),
+        type: "POST",
+
+        success: function (res) {
+          Swal.fire({
+            icon : "success",
+            title: "Deleted!",
+            text : res.message,
+            timer: 1500,
+            showConfirmButton: false,
+          });
+          $("#slot_datatable").DataTable().ajax.reload(null, false);
+        }
+      });
+    });
+  });
+
+});
+
+</script>
+{% endblock %}

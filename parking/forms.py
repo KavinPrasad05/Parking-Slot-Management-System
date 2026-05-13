@@ -43,6 +43,26 @@ class ParkingLotForm(forms.ModelForm):
 
 class ParkingSlotForm(forms.ModelForm):
 
+    lot = forms.ModelChoiceField(
+        queryset=ParkingLot.objects.filter(is_active=True),
+        empty_label="Select a lot",       
+        widget=forms.Select(attrs={
+            "class": "form-select",
+        }),
+    )
+    slot_type = forms.ChoiceField(
+        choices=[("", "Select type")] + list(ParkingSlot.SLOT_TYPE_CHOICES),
+        widget=forms.Select(attrs={
+            "class": "form-select",
+        }),
+    )
+    status = forms.ChoiceField(
+        choices=[("", "Select status")] + list(ParkingSlot.STATUS_CHOICES),
+        widget=forms.Select(attrs={
+            "class": "form-select",
+        }),
+    )
+
     class Meta:
         model  = ParkingSlot
         fields = [
@@ -53,21 +73,9 @@ class ParkingSlotForm(forms.ModelForm):
             "floor",
         ]
         widgets = {
-            "lot": forms.Select(attrs={
-                "class": "form-select select2",
-                "id":    "id_slot_lot",
-            }),
             "slot_number": forms.TextInput(attrs={
-                "class":       "form-control text-uppercase",
+                "class": "form-control text-uppercase",
                 "placeholder": "e.g. A101, B205",
-            }),
-            "slot_type": forms.Select(attrs={
-                "class": "form-select select2",
-                "id":    "id_slot_type",
-            }),
-            "status": forms.Select(attrs={
-                "class": "form-select select2",
-                "id":    "id_slot_status",
             }),
             "floor": forms.TextInput(attrs={
                 "class":       "form-control",

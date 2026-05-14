@@ -24,6 +24,9 @@ class LoginView(BaseLoginView):
     authentication_form = LoginForm
     
     def get_success_url(self):
+        user = self.request.user
+        if user.groups.filter(name="Driver").exists():
+            return reverse_lazy("reservation_list")
         return reverse_lazy("lot_list")
 
 class DashboardView(LoginRequiredMixin,TemplateView):

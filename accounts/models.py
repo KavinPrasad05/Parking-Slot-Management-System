@@ -37,10 +37,10 @@ class CustomUser(AbstractUser):
         null=True,
         blank=True
     )
-    license_plate = models.CharField(max_length=50, blank=True, null=True)
+    license_plate = models.CharField(max_length=50,unique=True, blank=True, null=True)
 
     USERNAME_FIELD = "email"
-    REQUIRED_FIELDS = []
+    REQUIRED_FIELDS = ["full_name"]
 
     objects = CustomUserManager()
 

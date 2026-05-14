@@ -147,6 +147,30 @@ $("#id_status").select2({
 
 $(document).ready(function () {
 
+  $("#id_lot").select2({
+    theme: "bootstrap-5",
+    width: "100%",
+    dropdownParent: $("#slotModal"),
+    allowClear: true,
+    placeholder: "Select a lot",
+});
+
+$("#id_slot_type").select2({
+    theme: "bootstrap-5",
+    width: "100%",
+    dropdownParent: $("#slotModal"),
+    allowClear: true,
+    placeholder: "Select type",
+});
+
+$("#id_status").select2({
+    theme: "bootstrap-5",
+    width: "100%",
+    dropdownParent: $("#slotModal"),
+    allowClear: true,
+    placeholder: "Select status",
+});
+
   AjaxDatatableViewUtils.initialize_table(
     $("#slot_datatable"),
     URLS.datatable,
@@ -175,17 +199,17 @@ $(document).ready(function () {
     clearErrors();
     $("#slotModal").modal("show");
   });
-  $(document).on("click", ".btn-edit", function () {
+  $(document).on("click", ".btn-edit-slot", function () {
     clearErrors();
     const id = $(this).data("id");
     $.get(makeUrl(URLS.get, id), function (data) {
       $("#modalTitle").text("Edit Slot");
       $("#slotId").val(data.id);
       $("#id_slot_number").val(data.slot_number);
-      $("#id_lot").val(data.lot);
-      $("#id_slot_type").val(data.slot_type);
       $("#id_floor").val(data.floor);
-      $("#id_status").val(data.status);
+      $("#id_lot").val(data.lot).trigger("change");
+      $("#id_slot_type").val(data.slot_type).trigger("change");
+      $("#id_status").val(data.status).trigger("change");
       $("#slotModal").modal("show");
     });
   });
@@ -220,7 +244,7 @@ $(document).ready(function () {
       }
     });
   });
-  $(document).on("click", ".btn-delete", function () {
+  $(document).on("click", ".btn-delete-slot", function () {
     const id   = $(this).data("id");
 
     Swal.fire({
@@ -246,12 +270,20 @@ $(document).ready(function () {
             showConfirmButton: false,
           });
           $("#slot_datatable").DataTable().ajax.reload(null, false);
-        }
-      });
+        },
+        error: function (xhr) {                          
+                const res = xhr.responseJSON || {};
+                Swal.fire({
+                    icon : "error",
+                    title: "Cannot Delete",
+                    text : res.message || "Something went wrong.",
+                });
+            }
+        });
     });
-  });
-
 });
+});
+
 
 </script>
 {% endblock %}

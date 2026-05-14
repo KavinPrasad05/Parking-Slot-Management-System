@@ -1,6 +1,6 @@
 from django import forms
-from .models import ParkingLot, ParkingSlot, SlotPricing
-
+from .models import ParkingLot, ParkingSlot, SlotPricing, Reservation
+from accounts.models import CustomUser
 
 class ParkingLotForm(forms.ModelForm):
 
@@ -14,12 +14,12 @@ class ParkingLotForm(forms.ModelForm):
         ]
         widgets = {
             "name": forms.TextInput(attrs={
-                "class":       "form-control",
+                "class": "form-control",
                 "placeholder": "e.g. Lot A, Basement Parking",
             }),
             "address": forms.Textarea(attrs={
-                "class":       "form-control",
-                "rows":        3,
+                "class": "form-control",
+                "rows": 3,
                 "placeholder": "Full address of the parking lot",
             }),
             "capacity": forms.NumberInput(attrs={
@@ -51,13 +51,13 @@ class ParkingSlotForm(forms.ModelForm):
         }),
     )
     slot_type = forms.ChoiceField(
-        choices=[("", "Select type")] + list(ParkingSlot.SLOT_TYPE_CHOICES),
+        choices=[("", "Select type")] + list(ParkingSlot.slot_type_choices),
         widget=forms.Select(attrs={
             "class": "form-select",
         }),
     )
     status = forms.ChoiceField(
-        choices=[("", "Select status")] + list(ParkingSlot.STATUS_CHOICES),
+        choices=[("", "Select status")] + list(ParkingSlot.status_choices),
         widget=forms.Select(attrs={
             "class": "form-select",
         }),
@@ -114,7 +114,8 @@ class SlotPricingForm(forms.ModelForm):
         required=False,
         empty_label="— All Lots —",
         widget=forms.Select(attrs={
-            "class": "form-select select2"
+            "class": "form-select select2",
+            "id":    "id_pricing_lot",
         })
     )
 
@@ -127,10 +128,6 @@ class SlotPricingForm(forms.ModelForm):
             "rate",
         ]
         widgets = {
-            "lot": forms.Select(attrs={
-                "class": "form-select select2",
-                "id":    "id_pricing_lot",
-            }),
             "slot_type": forms.Select(attrs={
                 "class": "form-select select2",
                 "id":    "id_pricing_slot_type",
@@ -145,9 +142,9 @@ class SlotPricingForm(forms.ModelForm):
         }
 
     def clean(self):
-        cleaned_data  = super().clean()
-        lot           = cleaned_data.get("lot")
-        slot_type     = cleaned_data.get("slot_type")
+        cleaned_data = super().clean()
+        lot = cleaned_data.get("lot")
+        slot_type = cleaned_data.get("slot_type")
         duration_unit = cleaned_data.get("duration_unit")
 
         # Check for duplicate pricing rule
@@ -165,4 +162,24 @@ class SlotPricingForm(forms.ModelForm):
                 )
 
         return cleaned_data
+    
+class ReservationForm(forms.ModelForm):
+    lot = forms.ModelChoiceField(
+        queryset=ParkingLot.objects.filter(is_active=True),
+        empty_label="Select a lot",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    vehicle_type = forms.ChoiceField(
+        choices=[("", "Select vehicle type")] + list(CustomUser.VEHICLE_CHOICES),
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    start_time = forms.DateTimeField(
+        widget=forms.DateTimeInput(attrs={"class": "form-control", "type": "datetime-local"}),
+    )
+    end_time = forms.DateTimeField(
+        widget=forms.DateTimeInput(attrs={"class": "form-control", "type": "datetime-local"}),
+    )
+    class Meta:
+        model = Reservation
+        fields = ["lot", "start_time", "end_time"]
 

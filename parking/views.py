@@ -2,9 +2,13 @@ from ajax_datatable.views import AjaxDatatableView
 from django.views.generic import CreateView, UpdateView, DeleteView, DetailView, TemplateView, View
 from django.http import JsonResponse
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from .models import ParkingLot, ParkingSlot, SlotPricing
-from .forms import ParkingLotForm, ParkingSlotForm, SlotPricingForm
+from .models import ParkingLot, ParkingSlot, SlotPricing, Reservation
+from .forms import ParkingLotForm, ParkingSlotForm, SlotPricingForm, ReservationForm
 from django.db.models import Q, Count
+from django.utils.dateparse import parse_datetime
+import random
+from django.utils import timezone
+from django.shortcuts import get_object_or_404
 
 # Parking Dashboard
 
@@ -17,24 +21,26 @@ class ParkingDashboardView(LoginRequiredMixin, TemplateView):
         ctx["total_lots"]      = ParkingLot.objects.count()
         ctx["active_lots"]     = ParkingLot.objects.filter(is_active=True).count()
         ctx["total_slots"]     = ParkingSlot.objects.count()
-        ctx["available_slots"] = ParkingSlot.objects.filter(status="AVAILABLE").count()
-        ctx["occupied_slots"]  = ParkingSlot.objects.filter(status="OCCUPIED").count()
-        ctx["reserved_slots"]  = ParkingSlot.objects.filter(status="RESERVED").count()
-        ctx["oos_slots"]       = ParkingSlot.objects.filter(status="OUT_OF_SERVICE").count()
+        ctx["available_slots"] = ParkingSlot.objects.filter(status="Available").count()
+        ctx["occupied_slots"]  = ParkingSlot.objects.filter(status="Occupied").count()
+        ctx["reserved_slots"]  = ParkingSlot.objects.filter(status="Reserved").count()
+        ctx["oos_slots"]       = ParkingSlot.objects.filter(status="Out of Service").count()
 
-        ctx["standard_slots"]  = ParkingSlot.objects.filter(slot_type="STANDARD").count()
-        ctx["compact_slots"]   = ParkingSlot.objects.filter(slot_type="COMPACT").count()
-        ctx["ev_slots"]        = ParkingSlot.objects.filter(slot_type="EV_CHARGING").count()
-        ctx["disabled_slots"]  = ParkingSlot.objects.filter(slot_type="DISABLED").count()
+        ctx["standard_slots"]  = ParkingSlot.objects.filter(slot_type="Standard").count()
+        ctx["compact_slots"]   = ParkingSlot.objects.filter(slot_type="Compact").count()
+        ctx["ev_slots"]        = ParkingSlot.objects.filter(slot_type="Electric Vehicle Charging").count()
+        ctx["disabled_slots"]  = ParkingSlot.objects.filter(slot_type="Disabled").count()
 
         total = ctx["total_slots"]
         ctx["lots_summary"] = ParkingLot.objects.annotate(
             slot_count      = Count("slots"),
-            available_count = Count("slots", filter=Q(slots__status="AVAILABLE")),
-            occupied_count  = Count("slots", filter=Q(slots__status="OCCUPIED")),
-            reserved_count  = Count("slots", filter=Q(slots__status="RESERVED")),
-            oos_count       = Count("slots", filter=Q(slots__status="OUT_OF_SERVICE")),
+            available_count = Count("slots", filter=Q(slots__status="Available")),
+            occupied_count  = Count("slots", filter=Q(slots__status="Occupied")),
+            reserved_count  = Count("slots", filter=Q(slots__status="Reserved")),
+            oos_count       = Count("slots", filter=Q(slots__status="Out of Service")),
         ).order_by("name")
+
+        return ctx
 
 # PARKING LOT
 
@@ -200,7 +206,7 @@ class LotDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
 
     def post(self, request, *args, **kwargs):
         lot = self.get_object()
-        if lot.slots.filter(status__in=["OCCUPIED", "RESERVED"]).exists():
+        if lot.slots.filter(status__in=["Occupied", "Reserved"]).exists():
             return JsonResponse({
                 "success": False,
                 "message": "Cannot delete lot with occupied or reserved slots.",
@@ -222,13 +228,13 @@ class SlotListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
         ctx  = super().get_context_data(**kwargs)
         ctx["form"] = ParkingSlotForm()   
         ctx["lots"] = ParkingLot.objects.filter(is_active=True)
-        ctx["slot_types"] = ParkingSlot.SLOT_TYPE_CHOICES
-        ctx["status_choices"] = ParkingSlot.STATUS_CHOICES
+        ctx["slot_types"] = ParkingSlot.slot_type_choices
+        ctx["status_choices"] = ParkingSlot.status_choices
         ctx["total_slots"] = ParkingSlot.objects.count()
-        ctx["available"] = ParkingSlot.objects.filter(status="AVAILABLE").count()
-        ctx["occupied"] = ParkingSlot.objects.filter(status="OCCUPIED").count()
-        ctx["reserved"] = ParkingSlot.objects.filter(status="RESERVED").count()
-        ctx["oos"] = ParkingSlot.objects.filter(status="OUT_OF_SERVICE").count()
+        ctx["available"] = ParkingSlot.objects.filter(status="Available").count()
+        ctx["occupied"] = ParkingSlot.objects.filter(status="Occupied").count()
+        ctx["reserved"] = ParkingSlot.objects.filter(status="Reserved").count()
+        ctx["oos"] = ParkingSlot.objects.filter(status="Out of Service").count()
         return ctx
     
 class SlotAjaxDatatableView(LoginRequiredMixin, PermissionRequiredMixin, AjaxDatatableView):
@@ -365,20 +371,20 @@ class SlotUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
 
 class SlotDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
     model = ParkingSlot
-    permission_required = "parking.delete_parkinglot"
+    permission_required = "parking.delete_parkingslot"
 
     def post(self, request, *args, **kwargs):
-        lot = self.get_object()
-        if lot.slots.filter(status__in=["OCCUPIED", "RESERVED"]).exists():
+        slot = self.get_object()
+        if slot.status in ["Occupied", "Reserved"]:
             return JsonResponse({
                 "success": False,
-                "message": "Cannot delete lot with occupied or reserved slots.",
+                "message": "Cannot delete slot with occupied or reserved slots.",
             }, status=400)
-        lot.delete()
+        slot.delete()
 
         return JsonResponse({
             "success": True,
-            "message": "Parking lot deleted successfully"
+            "message": "Parking slot deleted successfully"
         })
 
 # SLOT PRICING
@@ -391,7 +397,7 @@ class PricingListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
         ctx = super().get_context_data(**kwargs)
         ctx["form"] = SlotPricingForm()
         ctx["lots"] = ParkingLot.objects.all()
-        ctx["slot_types"] = ParkingSlot.SLOT_TYPE_CHOICES
+        ctx["slot_types"] = ParkingSlot.slot_type_choices
         return ctx
 
 class PricingAjaxDatatableView(LoginRequiredMixin, PermissionRequiredMixin, AjaxDatatableView):
@@ -442,7 +448,7 @@ class PricingAjaxDatatableView(LoginRequiredMixin, PermissionRequiredMixin, Ajax
     def customize_row(self, row, obj):
         user = self.request.user
         
-        row["created_by"]    = obj.created_by.full_name if obj.created_by else "—"
+        row["created_by"] = obj.created_by.full_name if obj.created_by else "—"
         view_btn = (
             f'<button class="btn btn-info btn-sm btn-view-pricing me-1" '
             f'data-id="{obj.pk}" title="View">'
@@ -560,3 +566,213 @@ class PricingLookupView(LoginRequiredMixin, View):
         } for p in qs]
 
         return JsonResponse({"pricing": data})
+
+def get_compatible_slots(lot, vehicle_type, start_time, end_time):
+    compatible_types = Reservation.VEHICLE_SLOT_MAP.get(vehicle_type, ["Standard"])
+
+    overlapping_ids = Reservation.objects.filter(
+        lot=lot,
+        status__in=["Confirmed", "Checked In"],
+        start_time__lt=end_time,
+        end_time__gt=start_time,
+    ).values_list("slot_id", flat=True)
+
+    return ParkingSlot.objects.filter(
+        lot=lot,
+        slot_type__in=compatible_types,
+        status="Available",
+    ).exclude(id__in=overlapping_ids).order_by("slot_type", "slot_number")
+
+
+def calculate_fee(slot, lot, start_time, end_time):
+    pricing = (
+        SlotPricing.objects.filter(slot_type=slot.slot_type, lot=lot).first()
+        or SlotPricing.objects.filter(slot_type=slot.slot_type, lot__isnull=True).first()
+    )
+    if not pricing:
+        return None
+    hours = (end_time - start_time).total_seconds() / 3600
+    if pricing.duration_unit == "Hourly":
+        return round(pricing.rate * hours, 2)
+    days = max(1, round(hours / 24))
+    return round(pricing.rate * days, 2)
+
+class ReservationListView(LoginRequiredMixin,PermissionRequiredMixin, TemplateView):
+    template_name = "parking/reservation_list.html"
+    permission_required = "parking.view_reservation"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["form"] = ReservationForm()
+        return ctx
+    
+class ReservationAjaxDatatableView(LoginRequiredMixin,PermissionRequiredMixin, AjaxDatatableView):
+    permission_required = "parking.view_reservation"
+    model = Reservation
+    title = "Reservations"
+    initial_order = [["start_time", "desc"]]
+    length_menu  = [[10, 25, 50, -1], [10, 25, 50, "All"]]
+
+    column_defs = [
+        {
+            "name": "id",           
+            "visible": False
+        },
+        {
+            "name": "slot",         
+            "title": "Slot",         
+            "foreign_field": "slot__slot_number", 
+            "visible": True, 
+            "className": "text-center"
+        },
+        {
+            "name": "lot",          
+            "title": "Lot",          
+            "foreign_field": "lot__name",          
+            "visible": True, 
+            "className": "text-center"
+        },
+        {
+            "name": "vehicle_type", 
+            "title": "Vehicle",      
+            "visible": True, 
+            "className": "text-center"
+        },
+        {
+            "name": "start_time",   
+            "title": "Start",        
+            "visible": True, 
+            "className": "text-center"
+        },
+        {
+            "name": "end_time",     
+            "title": "End",          
+            "visible": True, 
+            "className": "text-center"
+        },
+        {
+            "name": "status",       
+            "title": "Status",       
+            "visible": True, 
+            "className": "text-center"
+        },
+        {
+            "name": "total_fee",   
+            "title": "Total Fees",    
+            "visible": True, 
+            "className": "text-center"
+        },
+        {
+            "name": "actions",      
+            "title": "Actions",      
+            "visible": True, "orderable": False, 
+            "searchable": False, "className": "text-center"
+        },
+    ]
+    def get_initial_queryset(self, request=None):
+        if request.user.groups.filter(name="Driver").exists():
+            return Reservation.objects.filter(driver=request.user).select_related("slot", "lot")
+        return Reservation.objects.all().select_related("slot", "lot")
+    
+    def customize_row(self, row, obj):
+        cancel_btn = ""
+        if obj.status == "Confirmed":
+            cancel_btn = (
+                f'<button class="btn btn-danger btn-sm btn-cancel-reservation" '
+                f'data-id="{obj.pk}">Cancel</button>'
+            )
+
+        row["actions"] = cancel_btn or '-'
+        return row
+
+class SlotAvailabilityView(LoginRequiredMixin,PermissionRequiredMixin, View):
+    permission_required = "parking.view_parkingslot"
+    def get(self, request):
+        lot_id = request.GET.get("lot_id")
+        vehicle_type = request.GET.get("vehicle_type")
+        start_time = request.GET.get("start_time")
+        end_time = request.GET.get("end_time")
+        if timezone.is_naive(start_time):
+            start_time = timezone.make_aware(start_time)
+        if timezone.is_naive(end_time):
+            end_time = timezone.make_aware(end_time)
+
+        # Validate required inputs
+        if not all([lot_id, vehicle_type, start_time, end_time]):
+            return JsonResponse({"slots": [], "error": "Invalid or missing input."})
+
+        if end_time <= start_time:
+            return JsonResponse({"slots": [], "error": "End time must be after start time."})
+
+        try:
+            lot = ParkingLot.objects.get(pk=lot_id, is_active=True)
+        except ParkingLot.DoesNotExist:
+            return JsonResponse({"slots": [], "error": "Lot not found."})
+
+        slots = get_compatible_slots(lot, vehicle_type, start_time, end_time)
+
+        data = []
+        for s in slots:
+            data.append({
+                "id": s.id,
+                "slot_number": s.slot_number,
+                "slot_type": s.get_slot_type_display(),
+                "floor": s.floor or "—",
+                "status": s.status,
+            })
+
+        return JsonResponse({"slots": data, "count": len(data)})
+
+class ReservationCreateView(LoginRequiredMixin,PermissionRequiredMixin, View):
+    permission_required = "parking.add_reservation"
+    def post(self, request):
+        form = ReservationForm(request.POST)
+        if not form.is_valid():
+            return JsonResponse({"success": False, "errors": form.errors}, status=400)
+
+        lot = form.cleaned_data["lot"]
+        vehicle_type = form.cleaned_data["vehicle_type"]
+        start_time = form.cleaned_data["start_time"]
+        end_time = form.cleaned_data["end_time"]
+
+        slots = get_compatible_slots(lot, vehicle_type, start_time, end_time)
+        if not slots.exists():
+            return JsonResponse({
+                "success": False,
+                "errors":  {"__all__": ["No compatible slots available"]}
+            }, status=400)
+
+        slot = slots.first()
+        total_fee = calculate_fee(slot, lot, start_time, end_time)
+
+        reservation = Reservation.objects.create(
+            driver = request.user,
+            slot = slot,
+            lot = lot,
+            vehicle_type = vehicle_type,
+            start_time = start_time,
+            end_time = end_time,
+            status = "Confirmed",
+            pin = str(random.randint(100000, 999999)),
+            total_fee = total_fee,
+        )
+
+        return JsonResponse({
+            "success": True,
+            "message": f"Slot reserved successfully.",
+            "pin": reservation.pin,
+            "slot_number": slot.slot_number,
+            "total_fee": str(total_fee) if total_fee else None,
+        })
+
+class ReservationCancelView(LoginRequiredMixin,PermissionRequiredMixin, View):
+    permission_required = "parking.change_reservation"
+    def post(self, request, pk):
+        reservation = get_object_or_404(Reservation, pk=pk, driver=request.user)
+        reservation.status = "Cancelled"
+        reservation.save()
+
+        return JsonResponse({
+            "success": True, 
+            "message": "Reservation cancelled"
+        })

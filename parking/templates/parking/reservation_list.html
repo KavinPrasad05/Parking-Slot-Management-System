@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Reservations{% endblock %}
+
+{% block content %}
+<nav class="navbar navbar-dark bg-primary px-4 mb-4">
+  <span class="navbar-brand fw-bold">
+    <i class="bi bi-building"></i> Parking Management
+  </span>
+  <form method="post" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger btn-sm">
+      <i class="bi bi-box-arrow-right"></i> Logout
+    </button>
+  </form>
+</nav>
+
+<div class="container-fluid px-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold mb-0">
+      <i class="bi bi-calendar-plus text-primary"></i> My Reservations
+    </h4>
+    {% if perms.parking.add_reservation %}
+    <button class="btn btn-success" id="addReservationBtn">
+      <i class="bi bi-plus-circle"></i> Book a Slot
+    </button>
+    {% endif %}
+  </div>
+
+  <div class="card shadow">
+    <div class="card-body">
+      <table id="reservation_datatable" class="table table-bordered table-hover w-100">
+        <thead>
+          <tr>
+            <th>ID</th><th>Slot</th><th>Lot</th><th>Vehicle</th>
+            <th>Start</th><th>End</th><th>Status</th>
+            <th>Fee</th><th>Actions</th>
+          </tr>
+        </thead>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE / EDIT MODAL -->
+<div class="modal fade" id="reservationModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="modalTitle">Book a Slot</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <div id="bookingErrors" class="alert alert-danger d-none"></div>
+
+        <form id="reservationForm">
+          {% csrf_token %}
+          <input type="hidden" id="reservationId">
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Parking Lot <span class="text-danger">*</span></label>
+            {{ form.lot }}
+            <div class="invalid-feedback" id="error-lot"></div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Vehicle Type <span class="text-danger">*</span></label>
+            {{ form.vehicle_type }}
+            <div class="invalid-feedback" id="error-vehicle_type"></div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Start Time <span class="text-danger">*</span></label>
+            {{ form.start_time }}
+            <div class="invalid-feedback" id="error-start_time"></div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">End Time <span class="text-danger">*</span></label>
+            {{ form.end_time }}
+            <div class="invalid-feedback" id="error-end_time"></div>
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-success" id="saveReservationBtn">
+          <i class="bi bi-save"></i> Create Reservation
+        </button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+$.ajaxSetup({ headers: { "X-CSRFToken": "{{ csrf_token }}" } });
+
+const URLS = {
+  datatable:    "{% url 'reservation_datatable' %}",
+  create:       "{% url 'reservation_create' %}",
+  cancel:       "{% url 'reservation_cancel' 0 %}",
+};
+
+function makeUrl(tpl, id) { return tpl.replace("/0/", "/" + id + "/"); }
+
+function clearErrors() {
+  $(".is-invalid").removeClass("is-invalid");
+  $(".invalid-feedback").text("");
+  $("#bookingErrors").addClass("d-none").text("");
+}
+
+function showErrors(errors) {
+  for (const field in errors) {
+    if (field === "__all__") {
+      $("#bookingErrors").text(errors[field][0]).removeClass("d-none");
+    } else {
+      $("#id_" + field).addClass("is-invalid");
+      $("#error-" + field).text(errors[field][0]);
+    }
+  }
+}
+
+$(document).ready(function () {
+
+  AjaxDatatableViewUtils.initialize_table(
+    $("#reservation_datatable"), URLS.datatable,
+    { processing: true, serverSide: true, scrollX: true }
+  );
+
+  ["#id_lot", "#id_vehicle_type"].forEach(function (sel) {
+    $(sel).select2({
+      theme: "bootstrap-5",
+      width: "100%",
+      dropdownParent: $("#reservationModal"),
+      allowClear: true,
+    });
+  });
+
+  $("#addReservationBtn").on("click", function () {
+    $("#modalTitle").text("Book a Slot");
+    $("#reservationForm")[0].reset();
+    $("#reservationId").val("");
+    $("#id_lot, #id_vehicle_type").val(null).trigger("change");
+    const userVehicle = "{{ request.user.vehicle_type }}";
+    if (userVehicle) $("#id_vehicle_type").val(userVehicle).trigger("change");
+    $("#id_start_time").val("");
+    $("#id_end_time").val("");
+    clearErrors();
+    $("#reservationModal").modal("show");
+  });
+
+  // ── Save (Create only — reservations aren't editable after booking) ──
+  $("#saveReservationBtn").on("click", function () {
+    clearErrors();
+
+    $.ajax({
+      url:  URLS.create,
+      type: "POST",
+      data: $("#reservationForm").serialize(),
+      success: function (res) {
+        if (res.success) {
+        $("#reservationModal").modal("hide");
+        Swal.fire({
+          icon:  "success",
+          text:  "Slot reserved.",
+          timer: 2000,
+          showConfirmButton: false,
+        });
+        $("#reservation_datatable").DataTable().ajax.reload(null, false);
+      } else {
+        showErrors(res.errors);
+      }
+    },
+    error: function (xhr) {
+        const res = xhr.responseJSON || {};
+        if (res.errors) showErrors(res.errors);
+      }
+    });
+  });
+
+  $(document).on("click", ".btn-cancel-reservation", function () {
+    const id = $(this).data("id");
+    Swal.fire({
+      title: "Cancel Reservation?",
+      text:  "This action cannot be undone.",
+      icon:  "warning",
+      showCancelButton:   true,
+      confirmButtonColor: "#dc3545",
+      confirmButtonText:  "Yes, Cancel It",
+    }).then(function (result) {
+      if (!result.isConfirmed) return;
+      $.ajax({ url: makeUrl(URLS.cancel, id), type: "POST" })
+        .done(function (res) {
+          Swal.fire({ 
+            icon: "success",
+            title: "Cancelled!", 
+            text: res.message, 
+            timer: 1500, 
+            showConfirmButton: false 
+        });
+          $("#reservation_datatable").DataTable().ajax.reload(null, false);
+        })
+        .fail(function (xhr) {
+          Swal.fire({ 
+            icon: "error", 
+            title: "Cannot Cancel", 
+            text: (xhr.responseJSON || {}).message || "Something went wrong." 
+        });
+        });
+    });
+  });
+
+});
+</script>
+{% endblock %}

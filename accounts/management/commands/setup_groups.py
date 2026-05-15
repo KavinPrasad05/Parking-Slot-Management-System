@@ -2,7 +2,8 @@ from django.core.management.base import BaseCommand
 from django.contrib.auth.models import Group, Permission
 from django.contrib.contenttypes.models import ContentType
 
-from parking.models import ParkingLot, ParkingSlot, SlotPricing, Reservation
+from parking.models import ParkingLot, ParkingSlot, SlotPricing
+from reservations.models import Reservation 
 from accounts.models import CustomUser
 
 

@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% block title %}My Reservations{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold mb-0">
+      <i class="bi bi-car-front text-primary"></i> My Reservations
+    </h4>
+  </div>
+
+  {% if perms.reservations.add_reservation %}
+  <!-- Available Slots -->
+  <div class="card shadow mb-4">
+    <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-grid-3x3-gap text-success me-1"></i> Available Slots
+        <span class="badge bg-secondary ms-1">{{ request.user.get_vehicle_type_display }}</span>
+      </span>
+    </div>
+    <div class="card-body">
+      <table id="available_slots_datatable" class="table table-bordered table-hover w-100">
+        <thead>
+          <tr>
+            <th>ID</th><th>Slot No.</th><th>Type</th><th>Floor</th>
+            <th>Lot</th><th>Est. Fee/hr</th><th>Actions</th>
+          </tr>
+        </thead>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Booking History -->
+  <div class="card shadow">
+    <div class="card-header bg-white fw-semibold">
+      <i class="bi bi-list-ul text-primary me-1"></i> Booking History
+    </div>
+    <div class="card-body">
+      <table id="reservation_datatable" class="table table-bordered table-hover w-100">
+        <thead>
+          <tr>
+            <th>ID</th><th>Slot</th><th>Lot</th><th>Vehicle</th>
+            <th>Start</th><th>End</th><th>Status</th>
+            <th>Total Fee</th><th>Final Fee</th><th>Actions</th>
+          </tr>
+        </thead>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- Book Modal -->
+<div class="modal fade" id="bookModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title">Book Slot</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <table class="table table-sm mb-3">
+          <tr><td class="text-muted">Slot</td><td><strong id="modal-slot"></strong></td></tr>
+          <tr><td class="text-muted">Type</td><td id="modal-type"></td></tr>
+          <tr><td class="text-muted">Lot</td><td id="modal-lot"></td></tr>
+          <tr><td class="text-muted">Rate</td><td id="modal-rate"></td></tr>
+        </table>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Start Time <span class="text-danger">*</span></label>
+          <input type="datetime-local" id="modal-start" class="form-control">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">End Time <span class="text-danger">*</span></label>
+          <input type="datetime-local" id="modal-end" class="form-control">
+        </div>
+        <div id="modal-fee-preview" class="alert alert-info d-none">
+          Estimated Fee: <strong id="modal-fee-amount"></strong>
+        </div>
+        <div id="modal-error" class="alert alert-danger d-none"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-success" id="confirmBookBtn">
+          <i class="bi bi-bookmark-check"></i> Confirm Booking
+        </button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+$.ajaxSetup({ headers: { "X-CSRFToken": "{{ csrf_token }}" } });
+
+const URLS = {
+  datatable:       "{% url 'reservation_datatable' %}",
+  availableSlots:  "{% url 'available_slots_datatable' %}",
+  create:          "{% url 'reservation_create' %}",
+  cancel:          "{% url 'reservation_cancel' 0 %}",
+};
+
+function makeUrl(tpl, id) { return tpl.replace("/0/", "/" + id + "/"); }
+
+$(document).ready(function () {
+
+  // Booking history datatable
+  AjaxDatatableViewUtils.initialize_table(
+    $("#reservation_datatable"), URLS.datatable,
+    { processing: true, serverSide: true, autoWidth: false }
+  );
+
+  // Available slots datatable
+  AjaxDatatableViewUtils.initialize_table(
+    $("#available_slots_datatable"), URLS.availableSlots,
+    { processing: true, serverSide: true, autoWidth: false }
+  );
+
+  // Set default start/end times (now → now+2hrs)
+  function toLocalDatetimeValue(d) {
+    const pad = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  let selectedSlot = {};
+
+  // Open booking modal
+  $(document).on("click", ".btn-book-slot", function () {
+    const now = new Date();
+    const later = new Date(now.getTime() + 2 * 3600000);
+
+    selectedSlot = {
+      id:    $(this).data("id"),
+      slot:  $(this).data("slot"),
+      type:  $(this).data("type"),
+      lot:   $(this).data("lot"),
+      lotId: $(this).data("lot-id"),
+      rate:  parseFloat($(this).data("rate")),
+    };
+
+    $("#modal-slot").text(selectedSlot.slot);
+    $("#modal-type").text(selectedSlot.type);
+    $("#modal-lot").text(selectedSlot.lot);
+    $("#modal-rate").text("₹" + selectedSlot.rate + "/hr");
+    $("#modal-start").val(toLocalDatetimeValue(now));
+    $("#modal-end").val(toLocalDatetimeValue(later));
+    $("#modal-error").addClass("d-none");
+    updateFeePreview();
+    $("#bookModal").modal("show");
+  });
+
+  // Live fee preview
+  function updateFeePreview() {
+    const start = new Date($("#modal-start").val());
+    const end   = new Date($("#modal-end").val());
+    if (!isNaN(start) && !isNaN(end) && end > start) {
+      const hours = (end - start) / 3600000;
+      const fee   = (hours * selectedSlot.rate).toFixed(2);
+      $("#modal-fee-amount").text("₹" + fee + " (" + hours.toFixed(1) + " hrs)");
+      $("#modal-fee-preview").removeClass("d-none");
+    } else {
+      $("#modal-fee-preview").addClass("d-none");
+    }
+  }
+
+  $("#modal-start, #modal-end").on("change", updateFeePreview);
+
+  // Confirm booking
+  $("#confirmBookBtn").on("click", function () {
+    const start = $("#modal-start").val();
+    const end   = $("#modal-end").val();
+    $("#modal-error").addClass("d-none");
+
+    if (!start || !end) {
+      $("#modal-error").text("Please set start and end times.").removeClass("d-none");
+      return;
+    }
+    if (new Date(end) <= new Date(start)) {
+      $("#modal-error").text("End time must be after start time.").removeClass("d-none");
+      return;
+    }
+
+    const $btn = $(this).prop("disabled", true).html('<span class="spinner-border spinner-border-sm"></span> Booking...');
+
+    $.ajax({
+      url:  URLS.create,
+      type: "POST",
+      data: {
+        lot:        selectedSlot.lotId,
+        start_time: start,
+        end_time:   end,
+        slot_id:    selectedSlot.id,
+      },
+      success: function (res) {
+        if (res.success) {
+          $("#bookModal").modal("hide");
+          Swal.fire({
+            icon: "success",
+            title: "Booking Confirmed!",
+            html: `Slot <strong>${res.slot_number}</strong> at <strong>${res.lot_name}</strong><br>
+                   <span class="text-muted">${res.start_time} → ${res.end_time}</span><br><br>
+                   <span class="text-muted small">CHECK-IN PIN</span><br>
+                   <div class="display-5 fw-bold text-primary">${res.pin}</div><br>
+                   Fee: <strong>${res.total_fee}</strong>`,
+            confirmButtonText: "Done",
+          });
+          $("#reservation_datatable").DataTable().ajax.reload(null, false);
+          $("#available_slots_datatable").DataTable().ajax.reload(null, false);
+        } else {
+          const msg = res.errors?.__all__?.[0] || "Booking failed.";
+          $("#modal-error").text(msg).removeClass("d-none");
+        }
+      },
+      error: function (xhr) {
+        const msg = xhr.responseJSON?.errors?.__all__?.[0] || "Server error.";
+        $("#modal-error").text(msg).removeClass("d-none");
+      },
+      complete: function () {
+        $btn.prop("disabled", false).html('<i class="bi bi-bookmark-check"></i> Confirm Booking');
+      }
+    });
+  });
+
+  // Cancel reservation
+  $(document).on("click", ".btn-cancel-reservation", function () {
+    const id = $(this).data("id");
+    Swal.fire({
+      title: "Cancel this reservation?",
+      text: "This cannot be undone.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#dc3545",
+      confirmButtonText: "Yes, Cancel It",
+      cancelButtonText: "Keep It",
+    }).then(function (result) {
+      if (!result.isConfirmed) return;
+      $.post(makeUrl(URLS.cancel, id))
+        .done(function (res) {
+          Swal.fire({ icon: "success", title: "Cancelled", text: res.message, timer: 1500, showConfirmButton: false });
+          $("#reservation_datatable").DataTable().ajax.reload(null, false);
+          $("#available_slots_datatable").DataTable().ajax.reload(null, false);
+        })
+        .fail(function (xhr) {
+          Swal.fire({ icon: "error", title: "Error", text: (xhr.responseJSON || {}).message || "Could not cancel." });
+        });
+    });
+  });
+
+});
+</script>
+{% endblock %}

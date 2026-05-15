@@ -23,12 +23,6 @@ from .views import (
     PricingDetailView,
     PricingUpdateView,
     PricingDeleteView,
-
-    ReservationListView,
-    ReservationAjaxDatatableView,
-    ReservationCreateView,
-    ReservationCancelView,
-    SlotAvailabilityView,
 )
 
 urlpatterns = [
@@ -53,19 +47,5 @@ urlpatterns = [
     path("slot/<int:pk>/delete/", SlotDeleteView.as_view(), name="slot_delete"),
 
     # Pricing 
-    path("pricing/", PricingListView.as_view(), name="pricing_list"),
-    path("pricing/ajax/", PricingAjaxDatatableView.as_view(), name="pricing_datatable"),
-    path("pricing/create/", PricingCreateView.as_view(), name="pricing_create"),
     path("pricing/lookup/", PricingLookupView.as_view(), name="pricing_lookup"),
-    path("pricing/<int:pk>/", PricingDetailView.as_view(), name="pricing_detail"),
-    path("pricing/<int:pk>/update/", PricingUpdateView.as_view(), name="pricing_update"),
-    path("pricing/<int:pk>/delete/", PricingDeleteView.as_view(), name="pricing_delete"),
-
-    #Reservation
-    path("reservations/", ReservationListView.as_view(), name="reservation_list"),
-    path("reservations/ajax/", ReservationAjaxDatatableView.as_view(), name="reservation_datatable"),
-    path("reservations/create/", ReservationCreateView.as_view(), name="reservation_create"),
-    path("reservations/<int:pk>/cancel/", ReservationCancelView.as_view(), name="reservation_cancel"),
-    path("reservations/slots/available/", SlotAvailabilityView.as_view(), name="slot_availability"),
-
 ]

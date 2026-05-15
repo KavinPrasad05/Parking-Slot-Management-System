@@ -12,11 +12,6 @@ class RegisterView(CreateView):
     template_name = "accounts/register.html"
     form_class = RegisterForm
     success_url = reverse_lazy("login")
-
-    def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated:
-            return redirect('lot_list')
-        return super().dispatch(request, *args, **kwargs)
     
 class LoginView(BaseLoginView):
 
@@ -27,7 +22,7 @@ class LoginView(BaseLoginView):
         user = self.request.user
         if user.groups.filter(name="Driver").exists():
             return reverse_lazy("reservation_list")
-        return reverse_lazy("lot_list")
+        return reverse_lazy("dashboard")
 
 class DashboardView(LoginRequiredMixin,TemplateView):
 

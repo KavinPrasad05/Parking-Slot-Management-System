@@ -39,7 +39,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'accounts',
     'parking',
-    'ajax_datatable'
+    'ajax_datatable',
+    'reservations',
 ]
 
 MIDDLEWARE = [
@@ -103,7 +104,6 @@ AUTH_PASSWORD_VALIDATORS = [
 
 AUTH_USER_MODEL = 'accounts.CustomUser'
 LOGIN_URL = '/accounts/login/'
-LOGIN_REDIRECT_URL = 'lot_list'
 LOGOUT_REDIRECT_URL = 'login'
 
 # Internationalization

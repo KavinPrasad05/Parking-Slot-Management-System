@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+<!-- ── Stat Cards ── -->
+ <nav class="navbar navbar-dark bg-primary px-4 mb-4">
+  <span class="navbar-brand fw-bold">
+    <i class="bi bi-building"></i> Parking Management
+  </span>
+  <form method="post" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger btn-sm">
+      <i class="bi bi-box-arrow-right"></i> Logout
+    </button>
+  </form>
+</nav>
+<div class="container-fluid mt-05">
+<div class="row g-3 mb-4">
+
+  <div class="col-6 col-md-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body text-center">
+        <div class="fs-1 fw-bold text-primary">{{ total_lots }}</div>
+        <div class="text-muted small">Total Lots</div>
+        <div class="text-success small">{{ active_lots }} active</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body text-center">
+        <div class="fs-1 fw-bold text-success">{{ available_slots }}</div>
+        <div class="text-muted small">Available Slots</div>
+        <div class="text-muted small">of {{ total_slots }} total</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body text-center">
+        <div class="fs-1 fw-bold text-warning">{{ occupied_slots }}</div>
+        <div class="text-muted small">Occupied</div>
+        <div class="text-info small">{{ reserved_slots }} reserved</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body text-center">
+        <div class="fs-1 fw-bold text-danger">{{ oos_slots }}</div>
+        <div class="text-muted small">Out of Service</div>
+        <div class="text-muted small">{{ active_reservations }} active bookings</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="row g-3 mb-4">
+  {% if perms.parking.add_parkinglot %}
+  <div class="col-md-3">
+    <a href="{% url 'lot_list' %}" class="card shadow-sm text-decoration-none text-dark h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <i class="bi bi-building fs-2 text-primary"></i>
+        <div><div class="fw-semibold">Manage Lots</div>
+        <div class="text-muted small">Add / edit parking lots</div>
+    </div>
+  </div>
+</a>
+</div>
+  {% endif %}
+  {% if perms.parking.add_parkingslot %}
+  <div class="col-md-3">
+    <a href="{% url 'slot_list' %}" class="card shadow-sm text-decoration-none text-dark h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <i class="bi bi-grid-3x3-gap fs-2 text-success"></i>
+        <div><div class="fw-semibold">Manage Slots</div><div class="text-muted small">Define slot inventory</div></div>
+      </div>
+    </a>
+  </div>
+  {% endif %}
+  {% if perms.parking.add_slotpricing %}
+  <div class="col-md-3">
+    <a href="{% url 'pricing_list' %}" class="card shadow-sm text-decoration-none text-dark h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <i class="bi bi-currency-rupee fs-2 text-warning"></i>
+        <div><div class="fw-semibold">Pricing Rules</div><div class="text-muted small">Hourly & daily rates</div></div>
+      </div>
+    </a>
+  </div>
+  {% endif %}
+  {% if perms.parking.change_reservation %}
+  <div class="col-md-3">
+    <a href="{% url 'checkin_checkout' %}" class="card shadow-sm text-decoration-none text-dark h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <i class="bi bi-arrow-left-right fs-2 text-danger"></i>
+        <div><div class="fw-semibold">Check-in / Out</div><div class="text-muted small">Manage vehicle entry/exit</div></div>
+      </div>
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card shadow">
+  <div class="card-body">
+    <table id="lotSummaryTable" class="table table-bordered table-hover mb-0">
+        <thead>
+        <tr>
+          <th>Lot</th>
+          <th>Total</th>
+          <th>Available</th>
+          <th>Occupied</th>
+          <th>Reserved</th>
+          <th>Out Of Service</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for lot in lots_summary %}
+        <tr>
+          <td>{{ lot.name }}</td>
+          <td>{{ lot.slot_count }}</td>
+          <td>{{ lot.available_count }}</td>
+          <td>{{ lot.occupied_count }}</td>
+          <td>{{ lot.reserved_count }}</td>
+          <td>{{ lot.oos_count }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+
+$(document).ready(function () {
+    $('#lotSummaryTable').DataTable({
+        responsive: true,
+        ordering: false,
+        searching: false,
+        paging: false,
+    });
+});
+</script>
+{% endblock %}

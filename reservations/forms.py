@@ -9,10 +9,6 @@ class ReservationForm(forms.ModelForm):
         empty_label="Select a lot",
         widget=forms.Select(attrs={"class": "form-select"}),
     )
-    vehicle_type = forms.ChoiceField(
-        choices=[("", "Select vehicle type")] + list(CustomUser.VEHICLE_CHOICES),
-        widget=forms.Select(attrs={"class": "form-select"}),
-    )
     start_time = forms.DateTimeField(
         widget=forms.DateTimeInput(attrs={"class": "form-control", "type": "datetime-local"}),
         input_formats=["%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M"],

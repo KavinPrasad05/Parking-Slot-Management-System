@@ -21,6 +21,9 @@
     <h4 class="fw-bold mb-0">
       <i class="bi bi-building text-primary"></i> Parking Slots
     </h4>
+    {% if perms.parking.add_parkinglot %}
+  <a href="{% url 'dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+  {% endif %}
     {% if perms.parking.add_parkingslot %}
     <button class="btn btn-success" id="addSlotBtn">
       <i class="bi bi-plus-circle"></i> Add Slot
@@ -37,7 +40,6 @@
           <th>Slot No</th>
           <th>Lot</th>
           <th>Type</th>
-          <th>Floor</th>
           <th>Status</th>
           <th>Actions</th>
         </tr>
@@ -77,12 +79,6 @@
             <label class="form-label fw-semibold">Type <span class="text-danger">*</span></label>
             {{ form.slot_type }}
             <div class="invalid-feedback" id="error-slot_type"></div>
-          </div>
-
-          <div class="mb-3">
-            <label class="form-label fw-semibold">Floor <span class="text-danger">*</span></label>
-            {{ form.floor }}
-            <div class="invalid-feedback" id="error-floor"></div>
           </div>
           <div class="mb-3">
             <label class="form-label fw-semibold">Status <span class="text-danger">*</span></label>
@@ -206,7 +202,6 @@ $("#id_status").select2({
       $("#modalTitle").text("Edit Slot");
       $("#slotId").val(data.id);
       $("#id_slot_number").val(data.slot_number);
-      $("#id_floor").val(data.floor);
       $("#id_lot").val(data.lot).trigger("change");
       $("#id_slot_type").val(data.slot_type).trigger("change");
       $("#id_status").val(data.status).trigger("change");

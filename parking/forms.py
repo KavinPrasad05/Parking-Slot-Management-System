@@ -70,26 +70,21 @@ class ParkingSlotForm(forms.ModelForm):
             "slot_number",
             "slot_type",
             "status",
-            "floor",
         ]
         widgets = {
             "slot_number": forms.TextInput(attrs={
                 "class": "form-control text-uppercase",
                 "placeholder": "e.g. A101, B205",
-            }),
-            "floor": forms.TextInput(attrs={
-                "class":       "form-control",
-                "placeholder": "e.g. G, 1, B1 (optional)",
-            }),
+            })
         }
 
     def clean_slot_number(self):
         return self.cleaned_data.get("slot_number", "").strip().upper()
 
     def clean(self):
-        cleaned_data  = super().clean()
-        lot           = cleaned_data.get("lot")
-        slot_number   = cleaned_data.get("slot_number")
+        cleaned_data = super().clean()
+        lot = cleaned_data.get("lot")
+        slot_number = cleaned_data.get("slot_number")
 
         if lot and slot_number:
             qs = ParkingSlot.objects.filter(

@@ -15,14 +15,8 @@ from .views import (
     SlotDetailView,
     SlotUpdateView,
     SlotDeleteView,
-
-    PricingListView,
-    PricingAjaxDatatableView,
-    PricingCreateView,
+    
     PricingLookupView,
-    PricingDetailView,
-    PricingUpdateView,
-    PricingDeleteView,
 )
 
 urlpatterns = [

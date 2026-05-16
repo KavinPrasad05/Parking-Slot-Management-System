@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}Check-in / Check-out — ParkingMS{% endblock %}
+{% block page_title %}<i class="bi bi-arrow-left-right me-1"></i> Check-in / Check-out{% endblock %}
+
+{% block content %}
+<nav class="navbar navbar-dark bg-primary px-4 mb-4">
+  <span class="navbar-brand fw-bold">
+    <i class="bi bi-building"></i> Parking Management
+  </span>
+  <form method="post" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger btn-sm">
+      <i class="bi bi-box-arrow-right"></i> Logout
+    </button>
+  </form>
+</nav>
+
+<ul class="nav nav-tabs mb-0" id="checkTabs" role="tablist">
+  <li class="nav-item">
+    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-checkin" role="tab">
+      <i class="bi bi-box-arrow-in-right text-success"></i>
+       Check In
+      <span class="badge bg-success ms-1" id="checkinCount">—</span>
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-checkout" role="tab">
+      <i class="bi bi-box-arrow-right text-primary"></i>
+      Check Out
+      <span class="badge bg-primary ms-1" id="checkoutCount">—</span>
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content">
+
+  <div class="tab-pane fade show active" id="tab-checkin" role="tabpanel">
+    <div class="card shadow-sm rounded-top-0">
+      <div class="card-body">
+        <table id="checkin_datatable" class="table table-bordered table-hover w-100">
+          <thead>
+            <tr>
+              <th>ID</th><th>Slot</th><th>Lot</th><th>Driver</th><th>License Plate</th>
+              <th>Vehicle</th><th>Booked Start</th><th>PIN</th><th>Actions</th>
+            </tr>
+          </thead>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-pane fade" id="tab-checkout" role="tabpanel">
+    <div class="card shadow-sm rounded-top-0">
+      <div class="card-body">
+        <table id="checkout_datatable" class="table table-bordered table-hover w-100">
+          <thead>
+            <tr>
+              <th>ID</th><th>Slot</th><th>Lot</th><th>Driver</th><th>License Plate</th>
+              <th>Vehicle</th><th>Checked In At</th>
+              <th>Expected Out</th><th>Actions</th>
+            </tr>
+          </thead>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block extra_scripts %}
+<script>
+$.ajaxSetup({ headers: { "X-CSRFToken": "{{ csrf_token }}" } });
+
+const URLS = {
+  checkinDT:  "{% url 'checkin_datatable' %}",
+  checkoutDT: "{% url 'checkout_datatable' %}",
+  checkin:    "{% url 'reservation_checkin'  0 %}",
+  checkout:   "{% url 'reservation_checkout' 0 %}",
+};
+
+function makeUrl(tpl, id) { return tpl.replace("/0/", "/" + id + "/"); }
+
+$(document).ready(function () {
+
+  AjaxDatatableViewUtils.initialize_table(
+    $("#checkin_datatable"),
+    URLS.checkinDT,
+    {
+      processing: true,
+      serverSide: true,
+      scrollX: true,
+      drawCallback: function (s) { $("#checkinCount").text(s.recordsTotal); }
+    }
+  );
+
+  let checkoutTableInit = false;
+  $('button[data-bs-target="#tab-checkout"]').on("shown.bs.tab", function () {
+    if (checkoutTableInit) return;
+    checkoutTableInit = true;
+
+    AjaxDatatableViewUtils.initialize_table(
+      $("#checkout_datatable"),
+      URLS.checkoutDT,
+      {
+        processing: true,
+        serverSide: true,
+        scrollX: true,
+        drawCallback: function (s) { $("#checkoutCount").text(s.recordsTotal); }
+      }
+    );
+  });
+
+  function reloadBoth() {
+    $("#checkin_datatable").DataTable().ajax.reload(null, false);
+    if (checkoutTableInit) {
+      $("#checkout_datatable").DataTable().ajax.reload(null, false);
+    }
+  }
+
+  $(document).on("click", ".btn-checkin", function () {
+    const id = $(this).data("id");
+    const slot = $(this).data("slot");
+    const driver = $(this).data("driver");
+    const plate = $(this).data("plate");
+
+    Swal.fire({
+      title: "Confirm Check-in",
+      html:  `<p>Driver: <strong>${driver}</strong></p>
+              <p class="mb-0">Slot: <strong>${slot}</strong></p>`,
+      icon:  "question",
+      showCancelButton:   true,
+      confirmButtonColor: "#198754",
+      confirmButtonText:  '<i class="bi bi-box-arrow-in-right"></i> Check In',
+    }).then(function (result) {
+      if (!result.isConfirmed) return;
+
+      $.post(makeUrl(URLS.checkin, id))
+        .done(function (res) {
+          Swal.fire({
+            icon: "success", title: "Checked In!",
+            html: `<p>${res.message}</p>
+                   <p class="text-muted small mb-0">${res.checkin_time}</p>`,
+            timer: 2200, showConfirmButton: false,
+          });
+          reloadBoth();
+          $("#plateResults").empty();
+        })
+        .fail(function (xhr) {
+          Swal.fire({ icon: "error", title: "Error",
+                      text: (xhr.responseJSON || {}).message || "Check-in failed." });
+        });
+    });
+  });
+
+  $(document).on("click", ".btn-checkout", function () {
+    const id     = $(this).data("id");
+    const slot   = $(this).data("slot");
+    const driver = $(this).data("driver");
+
+    Swal.fire({
+      title: "Confirm Check-out",
+      html:  `<p>Driver: <strong>${driver}</strong></p>
+              <p>Slot: <strong>${slot}</strong></p>
+              <p class="text-muted small mb-0">
+                Final fee will be calculated based on actual time parked.
+              </p>`,
+      icon:  "question",
+      showCancelButton:   true,
+      confirmButtonColor: "#0d6efd",
+      confirmButtonText:  '<i class="bi bi-box-arrow-right"></i> Check Out & Bill',
+    }).then(function (result) {
+      if (!result.isConfirmed) return;
+
+      $.post(makeUrl(URLS.checkout, id))
+        .done(function (res) {
+          Swal.fire({
+            icon:  "success",
+            title: "Checked Out!",
+            html:  `<p>${res.message}</p>
+                    <p>Duration: <strong>${res.duration}</strong></p>
+                    <p class="fs-5 mb-0">
+                      Final Fee: <strong class="text-success">${res.final_fee}</strong>
+                    </p>`,
+          });
+          reloadBoth();
+          $("#plateResults").empty();
+        })
+        .fail(function (xhr) {
+          Swal.fire({ icon: "error", title: "Error",
+                      text: (xhr.responseJSON || {}).message || "Check-out failed." });
+        });
+    });
+  });
+});
+</script>
+{% endblock %}

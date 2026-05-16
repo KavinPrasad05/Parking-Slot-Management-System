@@ -22,6 +22,9 @@
     <i class="bi bi-building text-primary"></i> Parking Lots
   </h4>
   {% if perms.parking.add_parkinglot %}
+  <a href="{% url 'dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+  {% endif %}
+  {% if perms.parking.add_parkinglot %}
   <button class="btn btn-success" id="addLotBtn">
     <i class="bi bi-plus-circle"></i> Add Lot
   </button>

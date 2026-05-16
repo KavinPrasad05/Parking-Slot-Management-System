@@ -4,7 +4,7 @@ from django.http import JsonResponse
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from .models import ParkingLot, ParkingSlot, SlotPricing
 from reservations.models import Reservation
-from .forms import ParkingLotForm, ParkingSlotForm, SlotPricingForm
+from .forms import ParkingLotForm, ParkingSlotForm
 from django.db.models import Q, Count
 from django.utils.dateparse import parse_datetime
 import random
@@ -245,12 +245,6 @@ class SlotAjaxDatatableView(LoginRequiredMixin, PermissionRequiredMixin, AjaxDat
             "className": "text-center"
         },
         {
-            "name": "floor",       
-            "title": "Floor",  
-            "visible": True, 
-            "className": "text-center"
-        },
-        {
             "name": "status",      
             "title": "Status", 
             "visible": True, 
@@ -318,7 +312,6 @@ class SlotDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
             "slot_type_key": obj.slot_type,
             "status": obj.get_status_display(),
             "status_key": obj.status,
-            "floor": obj.floor or "—",
         })
 
 class SlotUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):

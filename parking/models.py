@@ -60,7 +60,6 @@ class ParkingSlot(models.Model):
     slot_number = models.CharField(max_length=50)
     slot_type = models.CharField(max_length=50, choices=slot_type_choices)
     status = models.CharField(max_length=50, choices=status_choices)
-    floor = models.CharField(max_length=50, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -98,31 +97,14 @@ class ParkingSlot(models.Model):
 
 class SlotPricing(models.Model):
 
-    duration_choices = (
-        ("Hourly", "Hourly"),
-        ("Daily",  "Daily"),
-    )
-
-    lot = models.ForeignKey(
-        ParkingLot,
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name="pricings",
-    )
-
-    slot_type = models.CharField(max_length=50, choices=ParkingSlot.slot_type_choices)
-    duration_unit = models.CharField(max_length=10, choices=duration_choices)
+    slot_type = models.CharField(max_length=50, choices=ParkingSlot.slot_type_choices, unique=True)
     rate = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(0)])
     created_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        lot_label = self.lot.name if self.lot else "All Lots"
         return (
-            f"{lot_label} | "
             f"{self.get_slot_type_display()} | "
-            f"{self.get_duration_unit_display()} — "
             f"{self.rate}"
         )
 

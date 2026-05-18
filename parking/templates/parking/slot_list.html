@@ -117,29 +117,6 @@ const URLS = {
 function makeUrl(template, id) {
   return template.replace("/0/", "/" + id + "/");
 }
-$("#id_lot").select2({
-    theme: "bootstrap-5",
-    width: "100%",
-    dropdownParent: $("#slotModal"),
-    allowClear: true,
-    placeholder: "Select a lot",
-});
-
-$("#id_slot_type").select2({
-    theme: "bootstrap-5",
-    width: "100%",
-    dropdownParent: $("#slotModal"),
-    allowClear: true,
-    placeholder: "Select type",
-});
-
-$("#id_status").select2({
-    theme: "bootstrap-5",
-    width: "100%",
-    dropdownParent: $("#slotModal"),
-    allowClear: true,
-    placeholder: "Select status",
-});
 
 $(document).ready(function () {
 
@@ -278,7 +255,6 @@ $("#id_status").select2({
     });
 });
 });
-
 
 </script>
 {% endblock %}

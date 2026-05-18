@@ -90,7 +90,7 @@
           <label class="form-label fw-semibold">End Time <span class="text-danger">*</span></label>
           <input type="datetime-local" id="modal-end" class="form-control">
         </div>
-        <div id="modal-error" class="alert alert-danger d-none"></div>
+        <div id="modal-error" class="text text-danger d-none"></div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-success" id="confirmBookBtn">
@@ -120,15 +120,23 @@ function makeUrl(tpl, id) { return tpl.replace("/0/", "/" + id + "/"); }
 $(document).ready(function () {
 
   AjaxDatatableViewUtils.initialize_table(
-    $("#reservation_datatable"), URLS.datatable,
-    { processing: true, serverSide: true, autoWidth: false }
+    $("#reservation_datatable"), 
+    URLS.datatable,
+    { 
+      processing: true, 
+      serverSide: true, 
+      autoWidth: false }
   );
 
   AjaxDatatableViewUtils.initialize_table(
-    $("#available_slots_datatable"), URLS.availableSlots,
-    { processing: true, serverSide: true, autoWidth: false }
+    $("#available_slots_datatable"), 
+    URLS.availableSlots,
+    { 
+      processing: true, 
+      serverSide: true, 
+      autoWidth: false }
   );
-
+  
   let selectedSlot = {};
 
   $(document).on("click", ".btn-book-slot", function () {
@@ -162,11 +170,9 @@ $(document).ready(function () {
       return;
     }
     if (new Date(end) <= new Date(start)) {
-      $("#modal-error").text("End time must be after start time.").removeClass("d-none");
+      $("#modal-error").text("End time must be greater than start time.").removeClass("d-none");
       return;
     }
-
-    const $btn = $(this).prop("disabled", true).html('<span class="spinner-border spinner-border-sm"></span> Booking...');
 
     $.ajax({
       url:  URLS.create,
@@ -196,9 +202,7 @@ $(document).ready(function () {
         const msg = xhr.responseJSON?.errors?.__all__?.[0] || "Server error.";
         $("#modal-error").text(msg).removeClass("d-none");
       },
-      complete: function () {
-        $btn.prop("disabled", false).html('<i class="bi bi-bookmark-check"></i> Confirm Booking');
-      }
+  
     });
   });
 

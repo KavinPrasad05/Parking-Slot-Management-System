@@ -1,5 +1,5 @@
 from django.shortcuts import render
-from django.contrib.auth.views import LoginView as BaseLoginView, LogoutView as BaseLogoutView
+from django.contrib.auth.views import LoginView as BaseLoginView
 from django.views.generic import CreateView, TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.urls import reverse_lazy
@@ -29,5 +29,3 @@ class DashboardView(LoginRequiredMixin,TemplateView):
 
     template_name = "accounts/dashboard.html"
 
-class LogoutView(BaseLogoutView):
-    pass

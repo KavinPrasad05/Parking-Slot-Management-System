@@ -13,7 +13,10 @@
     </button>
   </form>
 </nav>
-
+    
+{% if perms.parking.add_parkinglot %}
+  <a href="{% url 'dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+  {% endif %}
 <div class="container-fluid mt-5">
 <ul class="nav nav-tabs mb-0" id="checkTabs" role="tablist">
   <li class="nav-item" role="presentation">
@@ -29,6 +32,7 @@
     </button>
   </li>
 </ul>
+
 
 <div class="tab-content">
 
@@ -188,8 +192,6 @@ $(document).ready(function () {
         });
     });
   });
-
-
 
   $(document).on("click", ".btn-checkout", function () {
     const id = $(this).data("id");

@@ -2,7 +2,7 @@ from ajax_datatable.views import AjaxDatatableView
 from django.views.generic import CreateView, UpdateView, DeleteView, DetailView, TemplateView, View
 from django.http import JsonResponse
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from .models import ParkingLot, ParkingSlot, SlotPricing
+from .models import ParkingLot, ParkingSlot
 from reservations.models import Reservation
 from .forms import ParkingLotForm, ParkingSlotForm
 from django.db.models import Q, Count

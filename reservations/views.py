@@ -8,7 +8,6 @@ from .forms import ReservationForm
 import random
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
-from django.utils.dateparse import parse_datetime
 from decimal import Decimal
 from .tasks import send_booking_confirmation
 from .tasks import send_checkout_receipt

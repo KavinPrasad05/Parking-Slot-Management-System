@@ -10,6 +10,8 @@ from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from django.utils.dateparse import parse_datetime
 from decimal import Decimal
+from .tasks import send_booking_confirmation
+from .tasks import send_checkout_receipt
 
 def get_compatible_slots(lot, vehicle_type, start_time, end_time):
     compatible_types = Reservation.VEHICLE_SLOT_MAP.get(vehicle_type, ["Standard"])
@@ -28,7 +30,7 @@ def get_compatible_slots(lot, vehicle_type, start_time, end_time):
     ).exclude(id__in=overlapping_ids).order_by("slot_type", "slot_number")
 
 def calculate_fee(slot, start_time, end_time):
-    pricing = SlotPricing.objects.filter(slot_type=slot.slot_type).first()
+    pricing = SlotPricing.objects.get(slot_type=slot.slot_type)
     
     if not pricing:
         return None
@@ -53,56 +55,31 @@ class ReservationAjaxDatatableView(LoginRequiredMixin,PermissionRequiredMixin, A
 
     column_defs = [
         {
-            "name": "id",           
-            "visible": False
+            "name": "id", "visible": False
         },
         {
-            "name": "slot",         
-            "title": "Slot",         
-            "foreign_field": "slot__slot_number", 
-            "visible": True, 
-            "className": "text-center"
+            "name": "slot", "title": "Slot", "foreign_field": "slot__slot_number", "visible": True, "className": "text-center"
         },
         {
-            "name": "lot",          
-            "title": "Lot",          
-            "foreign_field": "lot__name",          
-            "visible": True, 
-            "className": "text-center"
+            "name": "lot", "title": "Lot", "foreign_field": "lot__name", "visible": True,"className": "text-center"
         },
         {
-            "name": "vehicle_type", 
-            "title": "Vehicle",      
-            "visible": True, 
-            "className": "text-center"
+            "name": "vehicle_type", "title": "Vehicle", "visible": True, "className": "text-center"
         },
         {
-            "name": "start_time",   
-            "title": "Start",        
-            "visible": True, 
-            "className": "text-center"
+            "name": "start_time", "title": "Start", "visible": True,"className": "text-center"
         },
         {
-            "name": "end_time",     
-            "title": "End",          
-            "visible": True, 
-            "className": "text-center"
+            "name": "end_time", "title": "End", "visible": True,"className": "text-center"
         },
         {
-            "name": "status",       
-            "title": "Status",       
-            "visible": True, 
-            "className": "text-center"
+            "name": "status", "title": "Status", "visible": True, "className": "text-center"
         },
         {
-            "name": "final_fee",
-            "title": "Final Fee",
-            "visible": True,
-            "className": "text-center"
+            "name": "final_fee", "title": "Final Fee", "visible": True, "className": "text-center"
         },
         {
-            "name": "actions",      
-            "title": "Actions",      
+            "name": "actions", "title": "Actions",      
             "visible": True, "orderable": False, 
             "searchable": False, "className": "text-center"
         },
@@ -120,53 +97,15 @@ class ReservationAjaxDatatableView(LoginRequiredMixin,PermissionRequiredMixin, A
                 f'data-id="{obj.pk}">Cancel</button>'
             )
 
-        row["final_fee"] = obj.final_fee
+        row["final_fee"] = obj.final_fee or '-'
         row["actions"] = cancel_btn or '-'
         return row
-
-class SlotAvailabilityView(LoginRequiredMixin, View):
-
-    def get(self, request):
-        lot_id = request.GET.get("lot_id")
-        vehicle_type = request.GET.get("vehicle_type")
-        start_time = parse_datetime(request.GET.get("start_time"))
-        end_time = parse_datetime(request.GET.get("end_time"))
-        if timezone.is_naive(start_time):
-            start_time = timezone.make_aware(start_time)
-        if timezone.is_naive(end_time):
-            end_time = timezone.make_aware(end_time)
-
-        # Validate required inputs
-
-        if end_time <= start_time:
-            return JsonResponse({"slots": [], "error": "End time must be after start time."})
-
-        try:
-            lot = ParkingLot.objects.get(pk=lot_id, is_active=True)
-        except ParkingLot.DoesNotExist:
-            return JsonResponse({"slots": [], "error": "Lot not found."})
-
-        slots = get_compatible_slots(lot, vehicle_type, start_time, end_time)
-
-        data = []
-        for s in slots:
-            fees = calculate_fee(s,start_time, end_time)
-            data.append({
-                "id": s.id,
-                "slot_number": s.slot_number,
-                "slot_type": s.get_slot_type_display(),
-                "floor": s.floor or "—",
-                "estimated_fee":fees
-            })
-
-        return JsonResponse({"slots": data, "count": len(data)})
 
 class ReservationCreateView(LoginRequiredMixin,PermissionRequiredMixin, View):
     permission_required = "reservations.add_reservation"
     def post(self, request):
         form = ReservationForm(request.POST)
         if not form.is_valid():
-            print("FORM ERRORS:", form.errors)
             return JsonResponse({"success": False, "errors": form.errors}, status=400)
 
         lot = form.cleaned_data["lot"]
@@ -175,15 +114,15 @@ class ReservationCreateView(LoginRequiredMixin,PermissionRequiredMixin, View):
         end_time = form.cleaned_data["end_time"]
 
         slots = get_compatible_slots(lot, vehicle_type, start_time, end_time)
-        if not slots.exists():
+        
+        active_reservation = Reservation.objects.filter(driver=request.user, status__in=["Confirmed", "Checked In"]).first()
+        if active_reservation:
             return JsonResponse({
                 "success": False,
-                "errors":  {"__all__": ["No compatible slots available"]}
-            }, status=400)
+                "errors": {"__all__": ["You already have an active reservation"]}}, status = 400)
 
         slot_id = request.POST.get("slot_id")
-        slot = slots.filter(id=slot_id).first() if slot_id else slots.first()
-        total_fee   = calculate_fee(slot, start_time, end_time)
+        slot = slots.get(id=slot_id)
         reservation = Reservation.objects.create(
             driver = request.user,
             slot = slot,
@@ -194,6 +133,9 @@ class ReservationCreateView(LoginRequiredMixin,PermissionRequiredMixin, View):
             status = "Confirmed",
             pin = str(random.randint(100000, 999999)),
         )
+        slot.status = "Reserved"
+        slot.save()
+        send_booking_confirmation.delay(reservation.pk)
 
         return JsonResponse({
             "success": True,
@@ -203,7 +145,6 @@ class ReservationCreateView(LoginRequiredMixin,PermissionRequiredMixin, View):
             "slot_number": slot.slot_number,
             "start_time": start_time.strftime("%d %b %Y, %H:%M"),
             "end_time": end_time.strftime("%d %b %Y, %H:%M"),
-            "total_fee": str(total_fee) if total_fee else None,
         })
 
 class ReservationCancelView(LoginRequiredMixin,PermissionRequiredMixin, View):
@@ -212,6 +153,9 @@ class ReservationCancelView(LoginRequiredMixin,PermissionRequiredMixin, View):
         reservation = get_object_or_404(Reservation, pk=pk, driver=request.user)
         reservation.status = "Cancelled"
         reservation.save()
+
+        reservation.slot.status = "Available"
+        reservation.slot.save()
 
         return JsonResponse({
             "success": True, 
@@ -240,14 +184,10 @@ class AvailableSlotsDatatableView(LoginRequiredMixin, PermissionRequiredMixin, A
         return ParkingSlot.objects.filter(
             slot_type__in=compatible_types,
             status="Available",
-            lot__is_active=True,
         ).select_related("lot")
 
     def customize_row(self, row, obj):
-        pricing = SlotPricing.objects.filter(
-            slot_type=obj.slot_type,
-            lot__isnull=True
-        ).first()
+        pricing = SlotPricing.objects.get(slot_type=obj.slot_type)
         row["est_fee"] = f"{pricing.rate}/hr"
         row["actions"] = (
             f'<button class="btn btn-success btn-sm btn-book-slot" '
@@ -274,63 +214,30 @@ class ConfirmedReservationDatatableView(LoginRequiredMixin, PermissionRequiredMi
 
     column_defs = [
         {
-            "name": "id",
-            "visible": False
+            "name": "id","visible": False
         },
         {
-            "name": "slot",
-            "title": "Slot",
-            "foreign_field": "slot__slot_number",
-            "visible": True,
-            "className": "text-center"
+            "name": "slot","title": "Slot","foreign_field": "slot__slot_number","visible": True,"className": "text-center"
         },
         {
-            "name": "lot",
-            "title": "Lot",
-            "foreign_field": "lot__name",
-            "visible": True,
-            "className": "text-center"
+            "name": "lot","title": "Lot","foreign_field": "lot__name","visible": True,"className": "text-center"
         },
         {
-            "name": "driver",
-            "title": "Driver",
-            "foreign_field": "driver__full_name",
-            "visible": True,
-            "className": "text-center"
+            "name": "driver","title": "Driver","foreign_field": "driver__full_name","visible": True,"className": "text-center"
         },
         {
-            "name": "license_plate",
-            "title": "License Plate",
-            "visible": True,
-            "className": "text-center",
-            "searchable": True,
-            "orderable": False,
+            "name": "license_plate","title": "License Plate","visible": True,"className": "text-center","searchable": True,"orderable": False,
         },
         {
-            "name": "vehicle_type",
-            "title": "Vehicle",
-            "visible": True,
-            "className": "text-center"
+            "name": "vehicle_type","title": "Vehicle","visible": True,"className": "text-center"
         },
         {
-            "name": "start_time",
-            "title": "Booked Start",
-            "visible": True,
-            "className": "text-center"
+            "name": "start_time","title": "Booked At","visible": True,"className": "text-center"
         },
         {
-            "name": "pin",
-            "title": "PIN",
-            "visible": True,
-            "className": "text-center"
-        },
-        {
-            "name": "actions",
-            "title": "Actions",
-            "visible": True,
-            "orderable": False,
-            "searchable": False,
-            "className": "text-center"
+            "name": "actions","title": "Actions",
+            "visible": True,"orderable": False,
+            "searchable": False,"className": "text-center"
         }
     ]
 
@@ -342,8 +249,9 @@ class ConfirmedReservationDatatableView(LoginRequiredMixin, PermissionRequiredMi
         row["actions"] = (
             f'<button class="btn btn-success btn-sm btn-checkin" '
             f'data-id="{obj.pk}" data-slot="{obj.slot.slot_number}" '
-            f'data-driver="{obj.driver.full_name}">'
-            f'<i class="bi bi-box-arrow-in-right"></i> Check In</button>'
+            f'data-driver="{obj.driver.full_name}">Check In</button>'
+            f'<button class="btn btn-danger btn-sm btn-cancel-checkin"'
+            f'data-id="{obj.pk}">Cancel</button>'
         )
         return row
 
@@ -361,59 +269,37 @@ class CheckedInReservationDatatableView(LoginRequiredMixin, PermissionRequiredMi
             "visible": False
         },
         {
-            "name": "slot",
-            "title": "Slot",
-            "foreign_field": "slot__slot_number",
-            "visible": True,
-            "className": "text-center"
+            "name": "slot","title": "Slot","foreign_field": "slot__slot_number",
+            "visible": True, "className": "text-center"
         },
         {
-            "name": "lot",
-            "title": "Lot",
-            "foreign_field": "lot__name",
-            "visible": True,
-            "className": "text-center"
+            "name": "lot","title": "Lot",
+            "foreign_field": "lot__name","visible": True,"className": "text-center"
         },
         {
-            "name": "driver",
-            "title": "Driver",
+            "name": "driver","title": "Driver",
             "foreign_field": "driver__full_name",
-            "visible": True,
-            "className": "text-center"
+            "visible": True,"className": "text-center"
         },
         {
-            "name": "license_plate",
-            "title": "License Plate",
-            "visible": True,
-            "className": "text-center",
-            "searchable": True,
-            "orderable": False,
+            "name": "license_plate", "title": "License Plate",
+            "visible": True,"className": "text-center",
+            "searchable": True,"orderable": False,
         },
         {
-            "name": "vehicle_type",
-            "title": "Vehicle",
-            "visible": True,
-            "className": "text-center"
+            "name": "vehicle_type","title": "Vehicle",
+            "visible": True,"className": "text-center"
         },
         {
-            "name": "actual_checkin_time",
-            "title": "Checked In At",
-            "visible": True,
-            "className": "text-center"
+            "name": "actual_checkin_time","title": "Checked In At","visible": True,"className": "text-center"
         },
         {
-            "name": "end_time",
-            "title": "Expected Out",
-            "visible": True,
-            "className": "text-center"
+            "name": "end_time","title": "Expected Out","visible": True,"className": "text-center"
         },
         {
-            "name": "actions",
-            "title": "Actions",
-            "visible": True,
-            "orderable": False,
-            "searchable": False,
-            "className": "text-center"
+            "name": "actions","title": "Actions",
+            "visible": True,"orderable": False,
+            "searchable": False,"className": "text-center"
         }
     ]
     def get_initial_queryset(self, request=None):
@@ -450,6 +336,19 @@ class CheckInView(LoginRequiredMixin, PermissionRequiredMixin, View):
             "checkin_time": reservation.actual_checkin_time.strftime("%d %b %Y, %H:%M"),
         })
 
+class CancelCheckInView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    permission_required = "reservations.change_reservation"
+    def post(self, request, pk):
+        reservation = get_object_or_404(Reservation, pk=pk, status = "Confirmed")
+        reservation.status = "Cancelled"
+        reservation.slot.status = "Available"
+        reservation.slot.save()
+        reservation.save()
+        return JsonResponse({
+            "success": True,
+            "message":"Reservation has been cancelled"
+        })
+
 
 class CheckOutView(LoginRequiredMixin, PermissionRequiredMixin, View):
     permission_required = "reservations.change_reservation"
@@ -471,6 +370,7 @@ class CheckOutView(LoginRequiredMixin, PermissionRequiredMixin, View):
         reservation.slot.status = "Available"
         reservation.slot.save()
         reservation.save()
+        send_checkout_receipt.delay(reservation.pk)
 
         hours = (checkout_time - checkin_time).total_seconds() / 3600
 

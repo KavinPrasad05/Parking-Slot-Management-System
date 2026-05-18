@@ -70,7 +70,18 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
-        <h5>Select Parking Duration</h5>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Lot  -</label>
+          <strong id="modal-lot">—</strong>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Slot  - </label>
+          <strong id="modal-slot">—</strong>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Type  - </label>
+          <strong id="modal-slot-type">—</strong>
+        </div>
         <div class="mb-3">
           <label class="form-label fw-semibold">Start Time <span class="text-danger">*</span></label>
           <input type="datetime-local" id="modal-start" class="form-control">
@@ -131,7 +142,7 @@ $(document).ready(function () {
     };
 
     $("#modal-slot").text(selectedSlot.slot);
-    $("#modal-type").text(selectedSlot.type);
+    $("#modal-slot-type").text(selectedSlot.type);
     $("#modal-lot").text(selectedSlot.lot);
     $("#modal-start").val();
     $("#modal-end").val();

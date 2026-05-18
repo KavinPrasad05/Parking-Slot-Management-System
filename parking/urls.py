@@ -15,9 +15,7 @@ from .views import (
     SlotDetailView,
     SlotUpdateView,
     SlotDeleteView,
-    
-    PricingLookupView,
-)
+    )
 
 urlpatterns = [
 
@@ -39,7 +37,4 @@ urlpatterns = [
     path("slot/<int:pk>/", SlotDetailView.as_view(), name="slot_detail"),
     path("slot/<int:pk>/update/", SlotUpdateView.as_view(), name="slot_update"),
     path("slot/<int:pk>/delete/", SlotDeleteView.as_view(), name="slot_delete"),
-
-    # Pricing 
-    path("pricing/lookup/", PricingLookupView.as_view(), name="pricing_lookup"),
 ]

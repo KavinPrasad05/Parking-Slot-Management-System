@@ -31,6 +31,7 @@ class Reservation(models.Model):
     pin = models.CharField(max_length=6, blank=True)
     final_fee = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    email_sent = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["-created_at"]

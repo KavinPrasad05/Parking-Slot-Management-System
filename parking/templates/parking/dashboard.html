@@ -22,7 +22,6 @@
       <div class="card-body text-center">
         <div class="fs-1 fw-bold text-primary">{{ total_lots }}</div>
         <div class="text-muted small">Total Lots</div>
-        <div class="text-success small">{{ active_lots }} active</div>
       </div>
     </div>
   </div>
@@ -100,7 +99,7 @@
         <thead>
         <tr>
           <th>Lot</th>
-          <th>Total</th>
+          <th>Total Slots</th>
           <th>Available</th>
           <th>Occupied</th>
           <th>Reserved</th>
@@ -132,9 +131,9 @@
 $(document).ready(function () {
     $('#lotSummaryTable').DataTable({
         responsive: true,
-        ordering: false,
-        searching: false,
-        paging: false,
+        ordering: true,
+        searching: true,
+        paging: true,
     });
 });
 </script>

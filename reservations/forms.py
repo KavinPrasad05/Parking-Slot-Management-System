@@ -5,9 +5,8 @@ from accounts.models import CustomUser
 
 class ReservationForm(forms.ModelForm):
     lot = forms.ModelChoiceField(
-        queryset=ParkingLot.objects.filter(is_active=True),
+        queryset=ParkingLot.objects.all(),
         empty_label="Select a lot",
-        widget=forms.Select(attrs={"class": "form-select"}),
     )
     start_time = forms.DateTimeField(
         widget=forms.DateTimeInput(attrs={"class": "form-control", "type": "datetime-local"}),

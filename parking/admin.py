@@ -3,7 +3,6 @@ from django.contrib import admin
 from .models import ParkingLot, ParkingSlot, SlotPricing
 from reservations.models import Reservation
 
-
 @admin.register(SlotPricing)
 class SlotPricingAdmin(admin.ModelAdmin):
     list_display = ("slot_type", "rate", "created_by", "created_at")
@@ -27,8 +26,7 @@ class SlotPricingAdmin(admin.ModelAdmin):
 
 @admin.register(ParkingLot)
 class ParkingLotAdmin(admin.ModelAdmin):
-    list_display = ("name", "address", "capacity", "is_active", "created_at")
-    list_filter = ("is_active",)
+    list_display = ("name", "address", "capacity", "created_at")
     search_fields = ("name", "address")
 
 

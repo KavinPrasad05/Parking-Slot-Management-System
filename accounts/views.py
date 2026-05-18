@@ -3,7 +3,6 @@ from django.contrib.auth.views import LoginView as BaseLoginView, LogoutView as 
 from django.views.generic import CreateView, TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.urls import reverse_lazy
-from django.shortcuts import redirect
 
 from .forms import RegisterForm, LoginForm
 
@@ -22,6 +21,8 @@ class LoginView(BaseLoginView):
         user = self.request.user
         if user.groups.filter(name="Driver").exists():
             return reverse_lazy("reservation_list")
+        elif user.groups.filter(name="Parking Manager").exists():
+            return reverse_lazy("checkin_checkout")
         return reverse_lazy("dashboard")
 
 class DashboardView(LoginRequiredMixin,TemplateView):

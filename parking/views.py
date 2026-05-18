@@ -6,10 +6,6 @@ from .models import ParkingLot, ParkingSlot, SlotPricing
 from reservations.models import Reservation
 from .forms import ParkingLotForm, ParkingSlotForm
 from django.db.models import Q, Count
-from django.utils.dateparse import parse_datetime
-import random
-from django.utils import timezone
-from django.shortcuts import get_object_or_404
 
 # Parking Dashboard
 
@@ -19,7 +15,6 @@ class ParkingDashboardView(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["total_lots"] = ParkingLot.objects.count()
-        ctx["active_lots"] = ParkingLot.objects.filter(is_active=True).count()
         ctx["total_slots"] = ParkingSlot.objects.count()
         ctx["available_slots"] = ParkingSlot.objects.filter(status="Available").count()
         ctx["occupied_slots"] = ParkingSlot.objects.filter(status="Occupied").count()
@@ -48,40 +43,24 @@ class ParkingLotAjaxDatatableView(LoginRequiredMixin, PermissionRequiredMixin, A
 
     column_defs = [
         {
-            'name': 'id',
-            'visible': False,
+            'name': 'id', 'visible': False,
         },
         {
-            'name': 'name',
-            'title': 'Name',
-            'visible': True,
-            'className': 'text-center',
+            'name': 'name','title': 'Name',
+            'visible': True,'className': 'text-center',
         },
         {
-            'name': 'address',
-            'title': 'Address',
-            'visible': True,
-            'className': 'text-center',
+            'name': 'address','title': 'Address',
+            'visible': True,'className': 'text-center',
         },
         {
-            'name': 'capacity',
-            'title': 'Capacity',
-            'visible': True,
-            'className': 'text-center',
+            'name': 'capacity','title': 'Capacity',
+            'visible': True,'className': 'text-center',
         },
         {
-            'name': 'is_active',
-            'title': 'Status',
-            'visible': True,
-            'className': 'text-center',
-        },
-        {
-            'name': 'actions',
-            'title': 'Actions',
-            'visible': True,
-            'orderable': False,
-            'searchable': False,
-            'className': 'text-center',
+            'name': 'actions','title': 'Actions',
+            'visible': True,'orderable': False,
+            'searchable': False,'className': 'text-center',
         },
     ]
 
@@ -150,12 +129,6 @@ class LotDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
             "name": lot.name,
             "address": lot.address,
             "capacity": lot.capacity,
-            "is_active": lot.is_active,
-            "total_slots": lot.total_slots,
-            "available_slots": lot.available_slots,
-            "occupied_slots": lot.occupied_slots,
-            "reserved_slots": lot.reserved_slots,
-            "out_of_service_slots": lot.out_of_service_slots,
         })
 
 class LotUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
@@ -199,20 +172,12 @@ class LotDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
 # PARKING SLOT
 
 class SlotListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
-    template_name      = "parking/slot_list.html"
+    template_name  = "parking/slot_list.html"
     permission_required = "parking.view_parkingslot"
 
     def get_context_data(self, **kwargs):
-        ctx  = super().get_context_data(**kwargs)
+        ctx = super().get_context_data(**kwargs)
         ctx["form"] = ParkingSlotForm()   
-        ctx["lots"] = ParkingLot.objects.filter(is_active=True)
-        ctx["slot_types"] = ParkingSlot.slot_type_choices
-        ctx["status_choices"] = ParkingSlot.status_choices
-        ctx["total_slots"] = ParkingSlot.objects.count()
-        ctx["available"] = ParkingSlot.objects.filter(status="Available").count()
-        ctx["occupied"] = ParkingSlot.objects.filter(status="Occupied").count()
-        ctx["reserved"] = ParkingSlot.objects.filter(status="Reserved").count()
-        ctx["oos"] = ParkingSlot.objects.filter(status="Out of Service").count()
         return ctx
     
 class SlotAjaxDatatableView(LoginRequiredMixin, PermissionRequiredMixin, AjaxDatatableView):
@@ -223,32 +188,23 @@ class SlotAjaxDatatableView(LoginRequiredMixin, PermissionRequiredMixin, AjaxDat
     length_menu = [[10, 25, 50, -1], [10, 25, 50, "All"]]
     column_defs = [
         {
-            "name": "id",          
-            "visible": False
+            "name": "id", "visible": False
         },
         {
-            "name": "slot_number",
-            "title": "Slot No.", 
-            "visible": True, 
-            "className": "text-center"},
+            "name": "slot_number","title": "Slot No.", 
+            "visible": True, "className": "text-center"},
         {
-            "name": "lot", 
-            "title": "Lot",
-            "foreign_field": "lot__name",
-            "visible": True, 
+            "name": "lot", "title": "Lot",
+            "foreign_field": "lot__name","visible": True, 
             "className": "text-center",
         },
         {
-            "name": "slot_type",   
-            "title": "Type",   
-            "visible": True, 
-            "className": "text-center"
+            "name": "slot_type", "title": "Type",   
+            "visible": True, "className": "text-center"
         },
         {
-            "name": "status",      
-            "title": "Status", 
-            "visible": True, 
-            "className": "text-center"
+            "name": "status", "title": "Status", 
+            "visible": True, "className": "text-center"
         },
         {
             "name": "actions", "title": "Actions",
@@ -304,14 +260,11 @@ class SlotDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
         obj = self.get_object()
         return JsonResponse({
             "id": obj.id,
-            "slot_id": obj.slot_id,
             "slot_number": obj.slot_number,
             "lot": obj.lot.name,
             "lot_id": obj.lot.id,
-            "slot_type": obj.get_slot_type_display(),
-            "slot_type_key": obj.slot_type,
-            "status": obj.get_status_display(),
-            "status_key": obj.status,
+            "slot_type": obj.slot_type,
+            "status": obj.status,
         })
 
 class SlotUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
@@ -351,29 +304,4 @@ class SlotDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
             "success": True,
             "message": "Parking slot deleted successfully"
         })
-
-# SLOT PRICING
-
-class PricingLookupView(LoginRequiredMixin, View):
-    def get(self, request, *args, **kwargs):
-        slot_type = request.GET.get("slot_type")
-        lot_id = request.GET.get("lot_id")
-        qs = SlotPricing.objects.filter(slot_type=slot_type)
-        if lot_id:
-            lot_specific = qs.filter(lot_id=lot_id)
-            if lot_specific.exists():
-                qs = lot_specific
-            else:
-                qs = qs.filter(lot__isnull=True)
-        else:
-            qs = qs.filter(lot__isnull=True)
-
-        data = [{
-            "id": p.id,
-            "duration_unit":  p.duration_unit,
-            "duration_label": p.get_duration_unit_display(),
-            "rate": str(p.rate),
-        } for p in qs]
-
-        return JsonResponse({"pricing": data})
 

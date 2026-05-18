@@ -1,6 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Check-in / Check-out — ParkingMS{% endblock %}
-{% block page_title %}<i class="bi bi-arrow-left-right me-1"></i> Check-in / Check-out{% endblock %}
+{% block title %}Check-in / Check-out{% endblock %}
 
 {% block content %}
 <nav class="navbar navbar-dark bg-primary px-4 mb-4">
@@ -15,19 +14,18 @@
   </form>
 </nav>
 
+<div class="container-fluid mt-5">
 <ul class="nav nav-tabs mb-0" id="checkTabs" role="tablist">
-  <li class="nav-item">
-    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-checkin" role="tab">
-      <i class="bi bi-box-arrow-in-right text-success"></i>
-       Check In
-      <span class="badge bg-success ms-1" id="checkinCount">—</span>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link active" id="checkinCount" data-bs-toggle="tab" type="button" data-bs-target="#tab-checkin" role="tab">
+    <i class="bi bi-box-arrow-right text-primary"></i>
+        Check In
     </button>
   </li>
-  <li class="nav-item">
-    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-checkout" role="tab">
+  <li class="nav-item"  role="presentation">
+    <button class="nav-link" id="checkoutCount" data-bs-toggle="tab" data-bs-target="#tab-checkout" role="tab">
       <i class="bi bi-box-arrow-right text-primary"></i>
       Check Out
-      <span class="badge bg-primary ms-1" id="checkoutCount">—</span>
     </button>
   </li>
 </ul>
@@ -41,7 +39,7 @@
           <thead>
             <tr>
               <th>ID</th><th>Slot</th><th>Lot</th><th>Driver</th><th>License Plate</th>
-              <th>Vehicle</th><th>Booked Start</th><th>PIN</th><th>Actions</th>
+              <th>Vehicle</th><th>Booked Start</th><th>Actions</th>
             </tr>
           </thead>
         </table>
@@ -64,6 +62,7 @@
       </div>
     </div>
   </div>
+</div>
 
 </div>
 
@@ -77,8 +76,9 @@ $.ajaxSetup({ headers: { "X-CSRFToken": "{{ csrf_token }}" } });
 const URLS = {
   checkinDT:  "{% url 'checkin_datatable' %}",
   checkoutDT: "{% url 'checkout_datatable' %}",
-  checkin:    "{% url 'reservation_checkin'  0 %}",
-  checkout:   "{% url 'reservation_checkout' 0 %}",
+  checkin: "{% url 'reservation_checkin'  0 %}",
+  checkout: "{% url 'reservation_checkout' 0 %}",
+  cancelCheckin: "{% url 'cancel_checkin' 0 %}",
 };
 
 function makeUrl(tpl, id) { return tpl.replace("/0/", "/" + id + "/"); }
@@ -128,8 +128,6 @@ $(document).ready(function () {
 
     Swal.fire({
       title: "Confirm Check-in",
-      html:  `<p>Driver: <strong>${driver}</strong></p>
-              <p class="mb-0">Slot: <strong>${slot}</strong></p>`,
       icon:  "question",
       showCancelButton:   true,
       confirmButtonColor: "#198754",
@@ -140,37 +138,70 @@ $(document).ready(function () {
       $.post(makeUrl(URLS.checkin, id))
         .done(function (res) {
           Swal.fire({
-            icon: "success", title: "Checked In!",
-            html: `<p>${res.message}</p>
-                   <p class="text-muted small mb-0">${res.checkin_time}</p>`,
-            timer: 2200, showConfirmButton: false,
+            icon: "success", 
+            title: "Checked In!",
+            text: "Checked in successfully",
+            timer: 2200, 
+            showConfirmButton: false,
           });
           reloadBoth();
           $("#plateResults").empty();
         })
         .fail(function (xhr) {
-          Swal.fire({ icon: "error", title: "Error",
-                      text: (xhr.responseJSON || {}).message || "Check-in failed." });
+          Swal.fire({ 
+            icon: "error", 
+            title: "Error",
+            text: (xhr.responseJSON || {}).message || "Check-in failed." });
         });
     });
   });
 
+  $(document).on("click", ".btn-cancel-checkin", function () {
+    const id = $(this).data("id");
+   
+    Swal.fire({
+      title: "Cancel this reservation?",
+      text: "This cannot be undone.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#dc3545",
+      confirmButtonText: "Yes, Cancel It",
+      cancelButtonText: "Keep It",
+    }).then(function (result) {
+      if (!result.isConfirmed) return;
+      $.post(makeUrl(URLS.cancelCheckin, id))
+        .done(function (res) {
+          Swal.fire({ 
+            icon: "success", 
+            title: "Cancelled", 
+            text: res.message, 
+            timer: 1500, 
+            showConfirmButton: false 
+          });
+          reloadBoth();
+        })
+        .fail(function (xhr) {
+          Swal.fire({ 
+            icon: "error", 
+            title: "Error",
+            text: (xhr.responseJSON || {}).message || "Cancellation failed." });
+        });
+    });
+  });
+
+
+
   $(document).on("click", ".btn-checkout", function () {
-    const id     = $(this).data("id");
-    const slot   = $(this).data("slot");
+    const id = $(this).data("id");
+    const slot = $(this).data("slot");
     const driver = $(this).data("driver");
 
     Swal.fire({
       title: "Confirm Check-out",
-      html:  `<p>Driver: <strong>${driver}</strong></p>
-              <p>Slot: <strong>${slot}</strong></p>
-              <p class="text-muted small mb-0">
-                Final fee will be calculated based on actual time parked.
-              </p>`,
       icon:  "question",
       showCancelButton:   true,
-      confirmButtonColor: "#0d6efd",
-      confirmButtonText:  '<i class="bi bi-box-arrow-right"></i> Check Out & Bill',
+      confirmButtonColor:"#0d6efd",
+      confirmButtonText:'<i class="bi bi-box-arrow-right"></i> Check Out',
     }).then(function (result) {
       if (!result.isConfirmed) return;
 
@@ -179,11 +210,7 @@ $(document).ready(function () {
           Swal.fire({
             icon:  "success",
             title: "Checked Out!",
-            html:  `<p>${res.message}</p>
-                    <p>Duration: <strong>${res.duration}</strong></p>
-                    <p class="fs-5 mb-0">
-                      Final Fee: <strong class="text-success">${res.final_fee}</strong>
-                    </p>`,
+            text:"Checked out successfully"
           });
           reloadBoth();
           $("#plateResults").empty();

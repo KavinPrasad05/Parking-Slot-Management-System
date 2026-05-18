@@ -202,7 +202,7 @@ $("#id_status").select2({
       $("#modalTitle").text("Edit Slot");
       $("#slotId").val(data.id);
       $("#id_slot_number").val(data.slot_number);
-      $("#id_lot").val(data.lot).trigger("change");
+      $("#id_lot").val(data.lot_id).trigger("change");
       $("#id_slot_type").val(data.slot_type).trigger("change");
       $("#id_status").val(data.status).trigger("change");
       $("#slotModal").modal("show");

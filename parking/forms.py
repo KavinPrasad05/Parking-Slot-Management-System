@@ -10,7 +10,6 @@ class ParkingLotForm(forms.ModelForm):
             "name",
             "address",
             "capacity",
-            "is_active",
         ]
         widgets = {
             "name": forms.TextInput(attrs={
@@ -24,9 +23,6 @@ class ParkingLotForm(forms.ModelForm):
             }),
             "capacity": forms.NumberInput(attrs={
                 "class": "form-control",
-            }),
-            "is_active": forms.CheckboxInput(attrs={
-                "class": "form-check-input",
             }),
         }
 
@@ -43,13 +39,6 @@ class ParkingLotForm(forms.ModelForm):
 
 class ParkingSlotForm(forms.ModelForm):
 
-    lot = forms.ModelChoiceField(
-        queryset=ParkingLot.objects.filter(is_active=True),
-        empty_label="Select a lot",       
-        widget=forms.Select(attrs={
-            "class": "form-select",
-        }),
-    )
     slot_type = forms.ChoiceField(
         choices=[("", "Select type")] + list(ParkingSlot.slot_type_choices),
         widget=forms.Select(attrs={

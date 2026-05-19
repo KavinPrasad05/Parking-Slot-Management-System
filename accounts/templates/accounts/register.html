@@ -9,8 +9,8 @@
     <div class="col-md-6 col-lg-5">
 
       <div class="card shadow">
-        <div class="card-header bg-success text-white text-center py-3">
-          <h4 class="mb-0">
+        <div class="card-header bg-success text-white text-center py-2">
+          <h4 class="mb-1">
             <i class="bi bi-person-plus"></i> Create Account
           </h4>
         </div>
@@ -25,7 +25,7 @@
             </div>
           {% endif %}
 
-          <form method="post" id="registerForm" novalidate>
+          <form method="post" novalidate>
             {% csrf_token %}
 
             <!-- Full Name Field -->
@@ -48,7 +48,6 @@
               {% if form.email.errors %}
                 <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
               {% endif %}
-              <div class="text-danger small mt-1 d-none" id="emailError"></div>
             </div>
 
             <!-- Role Field -->
@@ -103,7 +102,6 @@
               {% if form.password2.errors %}
                 <div class="text-danger small mt-1">{{ form.password2.errors.0 }}</div>
               {% endif %}
-              <div class="text-danger small mt-1 d-none" id="confirmError"></div>
             </div>
 
             <button type="submit" class="btn btn-success w-100">

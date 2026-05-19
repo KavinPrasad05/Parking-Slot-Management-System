@@ -26,7 +26,7 @@
     </button>
   </li>
   <li class="nav-item"  role="presentation">
-    <button class="nav-link" id="checkoutCount" data-bs-toggle="tab" data-bs-target="#tab-checkout" role="tab">
+    <button class="nav-link" id="checkoutTabBtn" data-bs-toggle="tab" data-bs-target="#tab-checkout" role="tab">
       <i class="bi bi-box-arrow-right text-primary"></i>
       Check Out
     </button>
@@ -65,6 +65,24 @@
         </table>
       </div>
     </div>
+    <div class="card shadow-sm border-0 mt-3">
+        <div class="card-header bg-white fw-semibold">
+         Checkout History
+        </div>
+        <div class="card-body">
+          <table id="history_datatable"
+                 class="table table-bordered table-hover w-100">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Slot</th><th>Lot</th><th>Vehicle</th>
+                <th>Start</th><th>End</th><th>Total Duration</th>
+                <th>Status</th><th>Final Fee</th>
+              </tr>
+            </thead>
+          </table>
+        </div>
+      </div>
   </div>
 </div>
 
@@ -83,6 +101,7 @@ const URLS = {
   checkin: "{% url 'reservation_checkin'  0 %}",
   checkout: "{% url 'reservation_checkout' 0 %}",
   cancelCheckin: "{% url 'cancel_checkin' 0 %}",
+  historyDT:"{% url 'checked_out_history_datatable' %}"
 };
 
 function makeUrl(tpl, id) { return tpl.replace("/0/", "/" + id + "/"); }
@@ -96,12 +115,11 @@ $(document).ready(function () {
       processing: true,
       serverSide: true,
       scrollX: true,
-      drawCallback: function (s) { $("#checkinCount").text(s.recordsTotal); }
     }
   );
 
   let checkoutTableInit = false;
-  $('button[data-bs-target="#tab-checkout"]').on("shown.bs.tab", function () {
+  $('#checkoutTabBtn').on("shown.bs.tab", function () {
     if (checkoutTableInit) return;
     checkoutTableInit = true;
 
@@ -112,7 +130,15 @@ $(document).ready(function () {
         processing: true,
         serverSide: true,
         scrollX: true,
-        drawCallback: function (s) { $("#checkoutCount").text(s.recordsTotal); }
+      }
+    );
+    AjaxDatatableViewUtils.initialize_table(
+      $("#history_datatable"),
+      URLS.historyDT,
+      {
+        processing:true,
+        serverSide: true,
+        scrollX: true,
       }
     );
   });
@@ -121,6 +147,7 @@ $(document).ready(function () {
     $("#checkin_datatable").DataTable().ajax.reload(null, false);
     if (checkoutTableInit) {
       $("#checkout_datatable").DataTable().ajax.reload(null, false);
+      $("#history_datatable").DataTable().ajax.reload(null, false);
     }
   }
 

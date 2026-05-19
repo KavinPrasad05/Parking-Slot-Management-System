@@ -1,5 +1,5 @@
 from ajax_datatable.views import AjaxDatatableView
-from django.views.generic import CreateView, UpdateView, DeleteView, DetailView, TemplateView, View
+from django.views.generic import CreateView, UpdateView, DeleteView, DetailView, TemplateView
 from django.http import JsonResponse
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from .models import ParkingLot, ParkingSlot

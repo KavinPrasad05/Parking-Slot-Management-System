@@ -2,10 +2,7 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from .models import CustomUser
 from django.contrib.auth.models import Group
-from django import forms
-from django.contrib.auth.forms import UserCreationForm
-from django.contrib.auth.models import Group
-from .models import CustomUser
+
 
 class RegisterForm(UserCreationForm):
 
@@ -16,11 +13,6 @@ class RegisterForm(UserCreationForm):
                 "Parking Manager",
                 "Driver"
             ]
-        ),
-        widget=forms.Select(
-            attrs={
-                "class": "form-select select2"
-            }
         )
     )
 
@@ -92,12 +84,22 @@ class RegisterForm(UserCreationForm):
             raise forms.ValidationError("Email already exists")
         return email
 
+
+    def clean_license_plate(self):
+        plate = (self.cleaned_data.get("license_plate") or "" ).strip().upper()  
+        if not plate:
+            return None      
+        return plate
+
+
+
     def clean(self):
         cleaned_data = super().clean()
         role = cleaned_data.get("role")
         license_plate = cleaned_data.get("license_plate")
         vehicle_type = cleaned_data.get("vehicle_type")
 
+        
         if role and role.name == "Driver":
             if not license_plate:
                 self.add_error(

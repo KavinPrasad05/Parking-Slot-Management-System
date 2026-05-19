@@ -1,6 +1,5 @@
 from django import forms
-from .models import ParkingLot, ParkingSlot, SlotPricing
-from accounts.models import CustomUser
+from .models import ParkingLot, ParkingSlot
 
 class ParkingLotForm(forms.ModelForm):
 
@@ -38,19 +37,6 @@ class ParkingLotForm(forms.ModelForm):
         return name
 
 class ParkingSlotForm(forms.ModelForm):
-
-    slot_type = forms.ChoiceField(
-        choices=[("", "Select type")] + list(ParkingSlot.slot_type_choices),
-        widget=forms.Select(attrs={
-            "class": "form-select",
-        }),
-    )
-    status = forms.ChoiceField(
-        choices=[("", "Select status")] + list(ParkingSlot.status_choices),
-        widget=forms.Select(attrs={
-            "class": "form-select",
-        }),
-    )
 
     class Meta:
         model  = ParkingSlot

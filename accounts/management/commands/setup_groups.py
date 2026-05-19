@@ -2,7 +2,7 @@ from django.core.management.base import BaseCommand
 from django.contrib.auth.models import Group, Permission
 from django.contrib.contenttypes.models import ContentType
 
-from parking.models import ParkingLot, ParkingSlot, SlotPricing
+from parking.models import ParkingLot, ParkingSlot
 from reservations.models import Reservation 
 from accounts.models import CustomUser
 
@@ -17,9 +17,9 @@ class Command(BaseCommand):
         user_ct = ContentType.objects.get_for_model(CustomUser)
         reservation_ct = ContentType.objects.get_for_model(Reservation)
 
-        admin_group, _ = Group.objects.get_or_create(name="Admin")
-        manager_group, _ = Group.objects.get_or_create(name="Parking Manager")
-        driver_group, _ = Group.objects.get_or_create(name="Driver")
+        admin_group = Group.objects.get_or_create(name="Admin")
+        manager_group= Group.objects.get_or_create(name="Parking Manager")
+        driver_group = Group.objects.get_or_create(name="Driver")
 
         admin_group.permissions.set(
             Permission.objects.filter(

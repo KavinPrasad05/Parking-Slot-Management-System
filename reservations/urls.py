@@ -12,6 +12,7 @@ from .views import (
     CheckInView,
     CheckOutView,
     CancelCheckInView,
+    CheckedOutHistoryDatatableView,
 )
 
 urlpatterns = [
@@ -27,6 +28,8 @@ urlpatterns = [
     path("checkin-checkout/parked-datatable/", CheckedInReservationDatatableView.as_view(), name="checkout_datatable"),
     path("<int:pk>/checkin/", CheckInView.as_view(),  name="reservation_checkin"),
     path("<int:pk>/checkout/", CheckOutView.as_view(), name="reservation_checkout"),
+    path("ajax/checked-out-history/", CheckedOutHistoryDatatableView.as_view(), name="checked_out_history_datatable"),
+
 ]
 
 

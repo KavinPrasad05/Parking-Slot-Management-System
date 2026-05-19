@@ -177,7 +177,7 @@ class AvailableSlotsDatatableView(LoginRequiredMixin, PermissionRequiredMixin, A
         {"name": "actions", "title": "Actions", "visible": True, "orderable": False, "searchable": False, "className": "text-center"},
     ]
 
-    def get_initial_queryset(self, request=None):
+    def get_initial_queryset(self, request):
         vehicle_type = self.request.user.vehicle_type
         compatible_types = Reservation.VEHICLE_SLOT_MAP.get(vehicle_type, ["Standard"])
         return ParkingSlot.objects.filter(
@@ -187,7 +187,7 @@ class AvailableSlotsDatatableView(LoginRequiredMixin, PermissionRequiredMixin, A
 
     def customize_row(self, row, obj):
         pricing = SlotPricing.objects.get(slot_type=obj.slot_type)
-        row["est_fee"] = f"{pricing.rate}/hr"
+        row["est_fee"] = f"₹{pricing.rate}/hr"
         row["actions"] = (
             f'<button class="btn btn-success btn-sm btn-book-slot" '
             f'data-id="{obj.pk}" data-slot="{obj.slot_number}" '
@@ -240,7 +240,7 @@ class ConfirmedReservationDatatableView(LoginRequiredMixin, PermissionRequiredMi
         }
     ]
 
-    def get_initial_queryset(self, request=None):
+    def get_initial_queryset(self, request):
         return Reservation.objects.filter(status="Confirmed").select_related("slot", "lot", "driver")
 
     def customize_row(self, row, obj):
@@ -301,11 +301,11 @@ class CheckedInReservationDatatableView(LoginRequiredMixin, PermissionRequiredMi
             "searchable": False,"className": "text-center"
         }
     ]
-    def get_initial_queryset(self, request=None):
+    def get_initial_queryset(self, request):
         return Reservation.objects.filter(status="Checked In").select_related("slot", "lot", "driver")
 
     def customize_row(self, row, obj):
-        row["license_plate"] = obj.driver.license_plate or '-'     
+        row["license_plate"] = obj.driver.license_plate   
         row["actions"]  = (
             f'<button class="btn btn-primary btn-sm btn-checkout" '
             f'data-id="{obj.pk}" data-slot="{obj.slot.slot_number}" '
@@ -376,6 +376,65 @@ class CheckOutView(LoginRequiredMixin, PermissionRequiredMixin, View):
         return JsonResponse({
             "success":   True,
             "message":   f"Checked out: Slot {reservation.slot.slot_number}",
-            "final_fee": f"₹{final_fee}" if final_fee is not None else "₹0.00",
+            "final_fee": f"₹{final_fee}",
             "duration":  f"{hours:.1f} hrs",
         })
+
+class CheckedOutHistoryDatatableView(LoginRequiredMixin, PermissionRequiredMixin, AjaxDatatableView):
+    model = Reservation
+    permission_required = "reservations.change_reservation"
+    title = "Checked Out History"
+    initial_order = [["actual_checkin_time", "desc"]]
+    length_menu = [[10, 25, 50], [10, 25, 50]]
+
+    column_defs = [
+        {
+            "name": "id",
+            "visible": False
+        },
+        {
+            "name": "slot", "title": "Slot",
+            "foreign_field": "slot__slot_number",
+            "visible": True, "className": "text-center"
+        },
+        {
+            "name": "lot", "title": "Lot",
+            "foreign_field": "lot__name",
+            "visible": True, "className": "text-center"
+        },
+        {
+            "name": "vehicle_type", "title": "Vehicle",
+            "visible": True, "className": "text-center"
+        },
+        {
+            "name": "actual_checkin_time","title": "Checked In At","visible": True,"className": "text-center"
+        },
+        {
+            "name": "actual_checkout_time","title": "Checked Out At","visible": True,"className": "text-center"
+        },
+        {
+            "name": "total_hours", "title":"Total Duration", "visible": True, "className":"text-center","orderable": False, "searchable": False,
+        },
+        {
+            "name": "status", "title": "Status",
+            "visible": True, "className": "text-center"
+        },
+        {
+            "name": "final_fee", "title": "Final Fee",
+            "visible": True, "className": "text-center",
+            "orderable": False, "searchable": False,
+        },
+    ]
+
+    def get_initial_queryset(self, request):
+        return Reservation.objects.filter(
+            status="Checked Out"
+        ).select_related("slot", "lot")
+
+    def customize_row(self, row, obj):
+        if obj.actual_checkin_time and obj.actual_checkout_time:
+            hours = (obj.actual_checkout_time - obj.actual_checkin_time).total_seconds() / 3600
+            row["total_hours"] = f"{hours:.1f} hrs"
+
+        row["final_fee"] = f"₹ {obj.final_fee}" or "-"
+        return row

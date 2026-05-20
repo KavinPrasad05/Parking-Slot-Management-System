@@ -1,6 +1,7 @@
 from django.db import models
 from accounts.models import CustomUser
 from django.core.validators import MinValueValidator
+from django.core.exceptions import ValidationError
 
 class ParkingLot(models.Model):
 
@@ -45,6 +46,14 @@ class ParkingSlot(models.Model):
     class Meta:
         unique_together = ("lot", "slot_number")
         ordering = ["lot", "slot_number"]
+
+    def clean(self):
+        if self.lot_id:
+            existing = ParkingSlot.objects.filter(lot = self.lot)
+            if self.pk:
+                existing = existing.exclude(pk=self.pk)
+            if existing.count() >= self.lot.capacity:
+                raise ValidationError(f'"{self.lot.name}" is at full capacity')
 
 class SlotPricing(models.Model):
 

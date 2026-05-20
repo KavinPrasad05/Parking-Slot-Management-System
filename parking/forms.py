@@ -73,5 +73,15 @@ class ParkingSlotForm(forms.ModelForm):
                     "slot_number",
                     f"Slot '{slot_number}' already exists in {lot.name}."
                 )
+        if lot:
+            existing = ParkingSlot.objects.filter(lot=lot)
+            if self.instance.pk:
+                existing = existing.exclude(pk=self.instance.pk)
+
+            if existing.count() >= lot.capacity:
+                self.add_error(
+                    "slot_number",
+                    f"{lot.name} capacity is full."
+                )
 
         return cleaned_data

@@ -136,16 +136,15 @@ class LotUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     form_class = ParkingLotForm
     permission_required = "parking.change_parkinglot"
 
-    def post(self, request, *args, **kwargs):
-        self.object = self.get_object()          
-        form = self.form_class(request.POST, instance=self.object)
-        if form.is_valid():
-            obj = form.save()
-            return JsonResponse({
-                "success": True,
-                "message": "Parking lot updated successfully",
-                "id": obj.id
-            })
+    def form_valid(self, form):
+        obj = form.save()
+        return JsonResponse({
+            "success": True,
+            "message": "Parking lot updated successfully",
+            "id": obj.id
+        })
+
+    def form_invalid(self, form):
         return JsonResponse({
             "success": False,
             "errors": form.errors
@@ -272,16 +271,15 @@ class SlotUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     form_class = ParkingSlotForm
     permission_required = "parking.change_parkingslot"
 
-    def post(self, request, *args, **kwargs):
-        self.object = self.get_object()
-        form = self.form_class(request.POST, instance=self.object)
-        if form.is_valid():
-            obj = form.save()
-            return JsonResponse({
-                "success": True,
-                "message": f"Slot updated successfully.",
-                "id": obj.id,
-            })
+    def form_valid(self, form):
+        obj = form.save()
+        return JsonResponse({
+            "success": True,
+            "message": f"Slot updated successfully.",
+            "id": obj.id,
+        })
+    
+    def form_invalid(self, form):
         return JsonResponse({
             "success": False,
             "errors": form.errors,

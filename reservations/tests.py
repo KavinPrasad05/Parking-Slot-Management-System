@@ -1,6 +1,6 @@
 import random
 from decimal import Decimal
-from django.test import TestCase, Client
+from django.test import TestCase, Client, override_settings
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -238,7 +238,11 @@ class CheckOutCRUDTest(TestCase):
         self.reservation.refresh_from_db()
         self.assertNotEqual(self.reservation.status, "Checked Out")
 
-
+# @override_settings(
+#     task_always_eager=True,
+#     task_eager_propagates=True,
+#     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+# )
 class ExpiryWarningTaskTest(TestCase):
 
     def setUp(self):
@@ -279,6 +283,11 @@ class ExpiryWarningTaskTest(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("expires in 15 minutes", mail.outbox[0].subject)
 
+# @override_settings(
+#     task_always_eager=True,
+#     task_eager_propagates=True,
+#     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+# )
 class BookingConfirmationTaskTest(TestCase):
 
     def setUp(self):
@@ -322,6 +331,11 @@ class BookingConfirmationTaskTest(TestCase):
         self.assertEqual(email.subject, "Booking Confirmed")
         self.assertIn("123456", email.body)
 
+# @override_settings(
+#     task_always_eager=True,
+#     task_eager_propagates=True,
+#     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+# )
 class CheckoutReceiptTaskTest(TestCase):
 
     def setUp(self):

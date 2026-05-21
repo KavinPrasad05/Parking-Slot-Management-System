@@ -14,10 +14,10 @@
   </form>
 </nav>
     
-{% if perms.parking.add_parkinglot %}
-  <a href="{% url 'dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
-  {% endif %}
 <div class="container-fluid mt-5">
+  {% if perms.parking.add_parkinglot %}
+  <a href="{% url 'dashboard' %}" class="btn btn-secondary btn-sm mb-4">Back to Dashboard</a>
+  {% endif %}
 <ul class="nav nav-tabs mb-0" id="checkTabs" role="tablist">
   <li class="nav-item" role="presentation">
     <button class="nav-link active" id="checkinCount" data-bs-toggle="tab" type="button" data-bs-target="#tab-checkin" role="tab">
@@ -75,7 +75,7 @@
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Slot</th><th>Lot</th><th>Vehicle</th>
+                <th>Slot</th><th>Lot</th><th>Vehicle</th><th>Driver Name</th>
                 <th>Start</th><th>End</th><th>Total Duration</th>
                 <th>Status</th><th>Final Fee</th>
               </tr>
@@ -172,11 +172,10 @@ $(document).ready(function () {
             icon: "success", 
             title: "Checked In!",
             text: "Checked in successfully",
-            timer: 2200, 
+            timer: 1500, 
             showConfirmButton: false,
           });
           reloadBoth();
-          $("#plateResults").empty();
         })
         .fail(function (xhr) {
           Swal.fire({ 
@@ -242,11 +241,13 @@ $(document).ready(function () {
             text:"Checked out successfully"
           });
           reloadBoth();
-          $("#plateResults").empty();
         })
         .fail(function (xhr) {
-          Swal.fire({ icon: "error", title: "Error",
-                      text: (xhr.responseJSON || {}).message || "Check-out failed." });
+          Swal.fire({ 
+            icon: "error", 
+            title: "Error",
+            text: (xhr.responseJSON || {}).message || "Check-out failed." 
+          });
         });
     });
   });

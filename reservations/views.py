@@ -2,7 +2,7 @@ from ajax_datatable.views import AjaxDatatableView
 from django.views.generic import TemplateView, View
 from django.http import JsonResponse
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from parking.models import ParkingLot, ParkingSlot, SlotPricing
+from parking.models import ParkingSlot, SlotPricing
 from .models import Reservation
 from .forms import ReservationForm
 import random
@@ -142,8 +142,8 @@ class ReservationCreateView(LoginRequiredMixin,PermissionRequiredMixin, View):
             "lot_name": lot.name,
             "pin": reservation.pin,
             "slot_number": slot.slot_number,
-            "start_time": start_time.strftime("%d %b %Y, %H:%M"),
-            "end_time": end_time.strftime("%d %b %Y, %H:%M"),
+            "start_time": start_time.strftime("%d %b %Y, %I:%M %p"),
+            "end_time": end_time.strftime("%d %b %Y, %I:%M %p"),
         })
 
 class ReservationCancelView(LoginRequiredMixin,PermissionRequiredMixin, View):
@@ -166,7 +166,7 @@ class AvailableSlotsDatatableView(LoginRequiredMixin, PermissionRequiredMixin, A
     model = ParkingSlot
     title = "Available Slots"
     initial_order = [["slot_type", "asc"]]
-    length_menu = [[10, 25, 50], [10, 25, 50]]
+    length_menu = [[10, 25, 50, -1], [10, 25, 50, "All"]]
 
     column_defs = [
         {"name": "id", "visible": False},
@@ -209,7 +209,7 @@ class ConfirmedReservationDatatableView(LoginRequiredMixin, PermissionRequiredMi
     permission_required = "reservations.change_reservation"
     title = "Check In"
     initial_order = [["start_time", "asc"]]
-    length_menu = [[10, 25, 50], [10, 25, 50]]
+    length_menu = [[10, 25, 50, -1], [10, 25, 50, "All"]]
 
     column_defs = [
         {
@@ -260,8 +260,7 @@ class CheckedInReservationDatatableView(LoginRequiredMixin, PermissionRequiredMi
     permission_required = "reservations.change_reservation"
     title = "Check Out"
     initial_order = [["actual_checkin_time", "asc"]]
-    length_menu = [[10, 25, 50], [10, 25, 50]]
-
+    length_menu = [[10, 25, 50, -1], [10, 25, 50, "All"]]
     column_defs = [
         {
             "name": "id", 
@@ -320,10 +319,6 @@ class CheckInView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
     def post(self, request, pk):
         reservation = get_object_or_404(Reservation, pk=pk)
-        if reservation.status != "Confirmed":
-            return JsonResponse(
-                {"success": False, "message": "Reservation is not in Confirmed status."}, status=400
-            )
         reservation.status = "Checked In"
         reservation.actual_checkin_time = timezone.now()
         reservation.slot.status = "Occupied"
@@ -331,8 +326,7 @@ class CheckInView(LoginRequiredMixin, PermissionRequiredMixin, View):
         reservation.save()
         return JsonResponse({
             "success": True,
-            "message": f"Checked in: Slot {reservation.slot.slot_number}",
-            "checkin_time": reservation.actual_checkin_time.strftime("%d %b %Y, %H:%M"),
+            "message": "Checked in successfully",
         })
 
 class CancelCheckInView(LoginRequiredMixin, PermissionRequiredMixin, View):
@@ -354,11 +348,6 @@ class CheckOutView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
     def post(self, request, pk):
         reservation = get_object_or_404(Reservation, pk=pk)
-        if reservation.status != "Checked In":
-            return JsonResponse(
-                {"success": False, "message": "Reservation is not in Checked In status."}, status=400
-            )
-
         checkout_time = timezone.now()
         checkin_time = reservation.actual_checkin_time
         final_fee  = calculate_fee(reservation.slot, checkin_time, checkout_time)
@@ -374,10 +363,8 @@ class CheckOutView(LoginRequiredMixin, PermissionRequiredMixin, View):
         hours = (checkout_time - checkin_time).total_seconds() / 3600
 
         return JsonResponse({
-            "success":   True,
-            "message":   f"Checked out: Slot {reservation.slot.slot_number}",
-            "final_fee": f"₹{final_fee}",
-            "duration":  f"{hours:.1f} hrs",
+            "success": True,
+            "message": "Checked out successfully"
         })
 
 class CheckedOutHistoryDatatableView(LoginRequiredMixin, PermissionRequiredMixin, AjaxDatatableView):
@@ -385,7 +372,7 @@ class CheckedOutHistoryDatatableView(LoginRequiredMixin, PermissionRequiredMixin
     permission_required = "reservations.change_reservation"
     title = "Checked Out History"
     initial_order = [["actual_checkin_time", "desc"]]
-    length_menu = [[10, 25, 50], [10, 25, 50]]
+    length_menu = [[10, 25, 50, -1], [10, 25, 50, "All"]]
 
     column_defs = [
         {
@@ -404,6 +391,11 @@ class CheckedOutHistoryDatatableView(LoginRequiredMixin, PermissionRequiredMixin
         },
         {
             "name": "vehicle_type", "title": "Vehicle",
+            "visible": True, "className": "text-center"
+        },
+        {
+            "name": "full_name", "title": "Driver Name",
+            "foreign_field": "driver__full_name",
             "visible": True, "className": "text-center"
         },
         {

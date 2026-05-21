@@ -84,11 +84,13 @@
         </div>
         <div class="mb-3">
           <label class="form-label fw-semibold">Start Time <span class="text-danger">*</span></label>
-          <input type="datetime-local" id="modal-start" class="form-control">
+          <input type="datetime-local" id="id_start_time" class="form-control">
+          <div class="invalid-feedback" id="error-start_time"></div>
         </div>
         <div class="mb-3">
           <label class="form-label fw-semibold">End Time <span class="text-danger">*</span></label>
-          <input type="datetime-local" id="modal-end" class="form-control">
+          <input type="datetime-local" id="id_end_time" class="form-control">
+          <div class="invalid-feedback" id="error-end_time"></div>
         </div>
         <div id="modal-error" class="text text-danger d-none"></div>
       </div>
@@ -137,10 +139,25 @@ $(document).ready(function () {
       autoWidth: false }
   );
   
-  let selectedSlot = {};
+  function clearErrors() {
+  $("#id_start_time, #id_end_time").removeClass("is-invalid");
+  $("#error-start_time, #error-end_time").text("");
+  $("#modal-error").addClass("d-none").text("");
+}
+
+  function showErrors(errors) {
+  for (let field in errors) {
+    if (field === "__all__") {
+      $("#modal-error").text(errors[field][0]).removeClass("d-none");
+    }else{
+    $("#id_" + field).addClass("is-invalid");
+    $("#error-" + field).text(errors[field][0]);
+  }
+}
+}
 
   $(document).on("click", ".btn-book-slot", function () {
-
+    clearErrors();
     selectedSlot = {
       id: $(this).data("id"),
       slot: $(this).data("slot"),
@@ -152,35 +169,22 @@ $(document).ready(function () {
     $("#modal-slot").text(selectedSlot.slot);
     $("#modal-slot-type").text(selectedSlot.type);
     $("#modal-lot").text(selectedSlot.lot);
-    $("#modal-start").val();
-    $("#modal-end").val();
-    $("#modal-error").addClass("d-none");
+    $("#id_start_time").val("");
+    $("#id_end_time").val("");
     $("#bookModal").modal("show");
   });
 
 
   // Confirm booking
   $("#confirmBookBtn").on("click", function () {
-    const start = $("#modal-start").val();
-    const end = $("#modal-end").val();
-    $("#modal-error").addClass("d-none");
-
-    if (!start || !end) {
-      $("#modal-error").text("Please set start and end times.").removeClass("d-none");
-      return;
-    }
-    if (new Date(end) <= new Date(start)) {
-      $("#modal-error").text("End time must be greater than start time.").removeClass("d-none");
-      return;
-    }
-
+    clearErrors();
     $.ajax({
       url:  URLS.create,
       type: "POST",
       data: {
         lot: selectedSlot.lotId,
-        start_time: start,
-        end_time: end,
+        start_time: $("#id_start_time").val(),
+        end_time: $("#id_end_time").val(),
         slot_id: selectedSlot.id,
       },
       success: function (res) {
@@ -194,14 +198,13 @@ $(document).ready(function () {
           $("#reservation_datatable").DataTable().ajax.reload(null, false);
           $("#available_slots_datatable").DataTable().ajax.reload(null, false);
         } else {
-          const msg = res.errors?.__all__?.[0] || "Booking failed.";
-          $("#modal-error").text(msg).removeClass("d-none");
+        showErrors(res.errors);
         }
       },
       error: function (xhr) {
-        const msg = xhr.responseJSON?.errors?.__all__?.[0] || "Server error.";
-        $("#modal-error").text(msg).removeClass("d-none");
-      },
+      const res = xhr.responseJSON || {};
+      if (res.errors) showErrors(res.errors);
+    }
   
     });
   });

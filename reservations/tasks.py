@@ -4,6 +4,7 @@ from datetime import timedelta
 from .models import Reservation
 from django.core.mail import send_mail
 from django.conf import settings
+from django.utils.timezone import localtime
 
 @shared_task
 def send_expiry_warnings():
@@ -32,7 +33,7 @@ def send_expiry_warnings():
 
             Lot: {reservation.lot.name}
             Slot: {reservation.slot.slot_number}
-            Expires: {reservation.end_time.strftime("%d %b %Y, %I:%M %p")}
+            Expires: {localtime(reservation.end_time).strftime("%d %b %Y, %I:%M %p")}
 
             Please return to your vehicle or contact the parking manager.
             """,
@@ -53,8 +54,8 @@ def send_booking_confirmation(reservation_id):
             Lot: {reservation.lot.name}
             Slot: {reservation.slot.slot_number}
             Vehicle: {reservation.vehicle_type}
-            Start: {reservation.start_time.strftime("%d %b %Y, %I:%M %p")}
-            End: {reservation.end_time.strftime("%d %b %Y, %I:%M %p")}
+            Start: {localtime(reservation.start_time).strftime("%d %b %Y, %I:%M %p")}
+            End: {localtime(reservation.end_time).strftime("%d %b %Y, %I:%M %p")}
             PIN: {reservation.pin}        
         """,
         from_email= settings.DEFAULT_FROM_EMAIL,
@@ -75,10 +76,10 @@ def send_checkout_receipt(reservation_id):
             Dear {reservation.driver.full_name},
             Lot: {reservation.lot.name}
             Slot: {reservation.slot.slot_number}
-            Checked In: {reservation.actual_checkin_time.strftime("%d %b %Y, %I:%M %p")}
-            Checked Out: {reservation.actual_checkout_time.strftime("%d %b %Y, %I:%M %p")}
-            Duration: {hours:.2f} hrs,
-            Final Receipt: {reservation.final_fee}
+            Checked In: {localtime(reservation.actual_checkin_time).strftime("%d %b %Y, %H:%M")}
+            Checked Out: {localtime(reservation.actual_checkout_time).strftime("%d %b %Y, %H:%M")}
+            Duration: {hours:.2f} hrs
+            Final Receipt: ₹{reservation.final_fee}
         """,
         from_email= settings.DEFAULT_FROM_EMAIL, 
         recipient_list= [reservation.driver.email]

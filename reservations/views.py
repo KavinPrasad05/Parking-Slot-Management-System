@@ -319,6 +319,10 @@ class CheckInView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
     def post(self, request, pk):
         reservation = get_object_or_404(Reservation, pk=pk)
+
+        if reservation.status != "Confirmed":
+            return JsonResponse({"success": False, "error": "Only confirmed reservations can be checked in."}, status=400)
+        
         reservation.status = "Checked In"
         reservation.actual_checkin_time = timezone.now()
         reservation.slot.status = "Occupied"
@@ -348,6 +352,10 @@ class CheckOutView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
     def post(self, request, pk):
         reservation = get_object_or_404(Reservation, pk=pk)
+
+        if reservation.status != "Checked In":
+            return JsonResponse({"success": False, "error": "Only checked in reservations can be checked out."}, status=400)
+        
         checkout_time = timezone.now()
         checkin_time = reservation.actual_checkin_time
         final_fee  = calculate_fee(reservation.slot, checkin_time, checkout_time)

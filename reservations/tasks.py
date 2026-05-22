@@ -76,8 +76,8 @@ def send_checkout_receipt(reservation_id):
             Dear {reservation.driver.full_name},
             Lot: {reservation.lot.name}
             Slot: {reservation.slot.slot_number}
-            Checked In: {localtime(reservation.actual_checkin_time).strftime("%d %b %Y, %H:%M")}
-            Checked Out: {localtime(reservation.actual_checkout_time).strftime("%d %b %Y, %H:%M")}
+            Checked In: {localtime(reservation.actual_checkin_time).strftime("%d %b %Y, %I:%M %p")}
+            Checked Out: {localtime(reservation.actual_checkout_time).strftime("%d %b %Y,%I:%M %p")}
             Duration: {hours:.2f} hrs
             Final Receipt: ₹{reservation.final_fee}
         """,

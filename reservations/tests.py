@@ -73,14 +73,17 @@ class ReservationCRUDTest(TestCase):
 
     def test_create_reservation_succeeds(self):
         self.client.force_login(self.driver)
+        start = timezone.localtime(timezone.now()) + timezone.timedelta(hours=6)
+        end = start + timezone.timedelta(hours=3)
         response = self.client.post(reverse("reservation_create"), {
             "lot": self.lot.pk,
             "slot_id": self.slot.pk,
-            "start_time": (self.now + timezone.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M"),
-            "end_time": (self.now + timezone.timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M"),
+            "start_time": start.strftime("%Y-%m-%d %H:%M"),
+            "end_time": end.strftime("%Y-%m-%d %H:%M"),
         })
         data = response.json()
-        self.assertTrue(data["success"])
+        print(data) 
+        self.assertTrue(data["success"]) 
         self.assertTrue(
             Reservation.objects.filter(driver=self.driver, status="Confirmed").exists()
         )
@@ -95,8 +98,8 @@ class ReservationCRUDTest(TestCase):
         response = self.client.post(reverse("reservation_create"), {
             "lot": self.lot.pk,
             "slot_id": self.slot.pk,
-            "start_time": (self.now + timezone.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M"),
-            "end_time": (self.now + timezone.timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M"),
+            "start_time": (self.now + timezone.timedelta(hours=1)).strftime("%Y-%m-%d %H:%M"),
+            "end_time": (self.now + timezone.timedelta(hours=3)).strftime("%Y-%m-%d %H:%M"),
         })
         self.assertEqual(response.status_code, 400)
 
@@ -106,8 +109,8 @@ class ReservationCRUDTest(TestCase):
         response = self.client.post(reverse("reservation_create"), {
             "lot": self.lot.pk,
             "slot_id": self.slot.pk,
-            "start_time": (self.now + timezone.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M"),
-            "end_time": (self.now + timezone.timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M"),
+            "start_time": (self.now + timezone.timedelta(hours=1)).strftime("%Y-%m-%d %H:%M"),
+            "end_time": (self.now + timezone.timedelta(hours=3)).strftime("%Y-%m-%d %H:%M"),
         })
         self.assertEqual(response.status_code, 403)
 
@@ -241,7 +244,7 @@ class CheckOutCRUDTest(TestCase):
 # @override_settings(
 #     task_always_eager=True,
 #     task_eager_propagates=True,
-#     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+#     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 # )
 class ExpiryWarningTaskTest(TestCase):
 

@@ -15,11 +15,19 @@ class ParkingDashboardView(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["total_lots"] = ParkingLot.objects.count()
-        ctx["total_slots"] = ParkingSlot.objects.count()
-        ctx["available_slots"] = ParkingSlot.objects.filter(status="Available").count()
-        ctx["occupied_slots"] = ParkingSlot.objects.filter(status="Occupied").count()
-        ctx["reserved_slots"] = ParkingSlot.objects.filter(status="Reserved").count()
-        ctx["oos_slots"] = ParkingSlot.objects.filter(status="Out of Service").count()
+        slot_stats = ParkingSlot.objects.aggregate(
+            total_slots = Count("id"),
+            available_slots = Count("id", filter = Q(status = "Available")),
+            occupied_slots = Count("id", filter = Q(status = "Occupied")),
+            reserved_slots = Count("id", filter = Q(status = "Reserved")),
+            oos_slots = Count("id", filter = Q(status = "Out of Service")),
+        )
+        ctx.update(slot_stats)
+        # ctx["total_slots"] = ParkingSlot.objects.count()
+        # ctx["available_slots"] = ParkingSlot.objects.filter(status="Available").count()
+        # ctx["occupied_slots"] = ParkingSlot.objects.filter(status="Occupied").count()
+        # ctx["reserved_slots"] = ParkingSlot.objects.filter(status="Reserved").count()
+        # ctx["oos_slots"] = ParkingSlot.objects.filter(status="Out of Service").count()
         ctx["total_reservations"] = Reservation.objects.count()
         ctx["active_reservations"] = Reservation.objects.filter(status__in=["Confirmed", "Checked In"]).count()
         ctx["lots_summary"] = ParkingLot.objects.annotate(

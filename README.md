@@ -32,7 +32,7 @@
 ## 1. Clone the Repository
 
 ```bash
-git clone https://github.com/Mallow-Python-March-2026/Kavin-Prasad-Kanagaraj.git
+git clone https://github.com/KavinPrasad05/Parking-Slot-Management-System.git
 ```
 ## 2. Install Poetry
 
